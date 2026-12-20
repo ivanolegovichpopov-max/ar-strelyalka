@@ -29,7 +29,7 @@
     linear-gradient(170deg,var(--paper),var(--paper2));box-shadow:0 18px 40px rgba(0,0,0,.6),inset 0 0 50px rgba(110,60,15,.45);clip-path:polygon(1% 2%,98% 0,100% 97%,3% 100%)}
   .poster .rule{height:0;border-top:2px solid var(--ink);border-bottom:1px solid var(--ink);padding-top:3px;margin:12px 18px}
   .poster .top{font-size:15px;letter-spacing:6px;text-transform:uppercase}
-  .poster h1{font-size:46px;font-weight:700;line-height:1;letter-spacing:1px;margin:6px 0}
+  .poster h1{font-size:clamp(30px,10.5vw,44px);font-weight:700;line-height:1;margin:6px 0;white-space:nowrap}
   .poster .star{font-size:22px;margin:6px 0 16px}
   .btn{font-family:inherit;border:2px solid #5a3b10;border-radius:6px;padding:14px 30px;font-size:22px;font-weight:700;letter-spacing:1px;color:#2a1808;
     background:linear-gradient(180deg,var(--brass2),var(--brass) 55%,#8c6420);box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 4px 0 #5a3b10,0 8px 16px rgba(0,0,0,.35);min-width:220px}
@@ -97,7 +97,7 @@
   <div class="poster">
     <div class="top">Дуэль</div>
     <div class="rule"></div>
-    <h1>AR-стрелялка</h1>
+    <h1>AR‑стрелялка</h1>
     <div class="rule"></div>
     <div class="star">★</div>
     <button id="startBtn" class="btn">Начать игру</button>

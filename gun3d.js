@@ -29,7 +29,7 @@ export function createGun(canvas){
   const metal = (c, rep, extra = {}) => new THREE.MeshPhysicalMaterial({ map: T(c, rep), roughnessMap: T(roughC, rep, false), metalness: 1, roughness: 1, clearcoat: 0.35, clearcoatRoughness: 0.25, ...extra });
   const bluedP = metal(bluedC, 1);            // для цилиндров и коробок (развёртка 0..1)
   const bluedX = metal(bluedC, 18);           // для выдавленных профилей (развёртка в метрах)
-  const caseX = metal(caseC, 14, { clearcoat: 0.5 });
+  const caseX = metal(caseC, 14, { clearcoat: 0.2 });
   const brassX = new THREE.MeshPhysicalMaterial({ color: 0xc2913a, metalness: 1, roughness: 1, roughnessMap: T(roughC, 16, false), clearcoat: 0.2 });
   const brassP = new THREE.MeshPhysicalMaterial({ color: 0xc2913a, metalness: 1, roughness: 1, roughnessMap: T(roughC, 1, false), clearcoat: 0.2 });
   const steel = bluedP;
@@ -297,12 +297,12 @@ function bluedCanvas(){
 // калка: пятна побежалости — синие, фиолетовые, соломенные, янтарные — поверх серой стали
 function caseCanvas(){
   const c = document.createElement("canvas"); c.width = c.height = 512; const g = c.getContext("2d");
-  g.fillStyle = "#6c6e70"; g.fillRect(0, 0, 512, 512);
-  const cols = ["rgba(40,70,160,", "rgba(110,60,140,", "rgba(200,160,70,", "rgba(170,100,40,", "rgba(40,40,60,", "rgba(150,170,190,"];
+  g.fillStyle = "#45474b"; g.fillRect(0, 0, 512, 512);
+  const cols = ["rgba(25,45,120,", "rgba(70,35,100,", "rgba(160,120,45,", "rgba(130,70,25,", "rgba(20,20,30,", "rgba(40,80,140,"];
   for (let i = 0; i < 260; i++) {
     const x = Math.random()*512, y = Math.random()*512, r = 10 + Math.random()*55;
     const col = cols[Math.random()*cols.length|0];
-    const rg = g.createRadialGradient(x, y, 0, x, y, r); rg.addColorStop(0, col + (0.25 + Math.random()*0.35) + ")"); rg.addColorStop(1, col + "0)");
+    const rg = g.createRadialGradient(x, y, 0, x, y, r); rg.addColorStop(0, col + (0.35 + Math.random()*0.4) + ")"); rg.addColorStop(1, col + "0)");
     g.fillStyle = rg; g.beginPath(); g.ellipse(x, y, r, r*(0.4 + Math.random()*0.6), Math.random()*Math.PI, 0, Math.PI*2); g.fill();
   }
   for (let i = 0; i < 80; i++) {
