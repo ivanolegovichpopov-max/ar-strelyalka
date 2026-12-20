@@ -57,6 +57,7 @@
   #reloadTxt{position:fixed;left:100px;bottom:calc(env(safe-area-inset-bottom) + 48px);font-size:17px;font-weight:800;color:#ffd27a;text-shadow:0 1px 3px #000,0 0 8px #000;pointer-events:none;opacity:0;transition:opacity .15s}
   #reloadTxt.on{opacity:1}
   #game{touch-action:none}
+  #dbg{display:none;position:fixed;left:12px;top:calc(env(safe-area-inset-top) + 70px);z-index:4;white-space:pre;font:13px/1.45 ui-monospace,Menlo,monospace;color:#fff;background:rgba(0,0,0,.72);padding:10px 12px;border-radius:10px;pointer-events:none}
 </style>
 </head>
 <body>
@@ -94,6 +95,7 @@
     <circle cx="37" cy="37" r="5" fill="#555"/>
   </svg>
   <div id="reloadTxt">Перезарядка</div>
+  <div id="dbg"></div>
 </div>
 
 <script type="module">
@@ -147,31 +149,42 @@ function unlockAudio(){
 async function loadSounds(){
   try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch(e) {}
   try { audio = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: "interactive" }); } catch(e){ audio = null; return; }
-  master = audio.createDynamicsCompressor();
-  master.threshold.value = -6; master.knee.value = 6; master.ratio.value = 4; master.attack.value = 0.002; master.release.value = 0.15;
-  master.connect(audio.destination);
+  master = audio.createGain(); master.gain.value = 1; master.connect(audio.destination);
   unlockAudio();
   audio.onstatechange = () => { if (audio.state !== "running" && document.visibilityState === "visible") audio.resume().catch(()=>{}); };
+  // декодируем по одному и с повтором: на iPhone параллельное декодирование иногда молча не срабатывает
   const names = ["shot1","shot2","shot3","cock","empty","reload","casings"];
-  await Promise.all(names.map(async n => {
-    try {
-      const buf = await (await fetch(`./sounds/${n}.mp3`)).arrayBuffer();
-      sfx[n] = await new Promise((ok, bad) => audio.decodeAudioData(buf, ok, bad));
-    } catch(e) {}
-  }));
+  for (const n of names) {
+    for (let attempt = 0; attempt < 3 && !sfx[n]; attempt++) {
+      try {
+        const buf = await (await fetch(`./sounds/${n}.mp3?v=11`)).arrayBuffer();
+        sfx[n] = await new Promise((ok, bad) => audio.decodeAudioData(buf, ok, bad));
+      } catch(e) { dbg.err++; dbg.lastErr = "декодирование " + n; }
+    }
+    dbg.decoded[n] = !!sfx[n];
+  }
 }
 const live = new Set();   // держим ссылки на звучащие источники, чтобы Safari их не выбросил
+// счётчики для проверки звука (долгое касание показывает их на экране)
+const dbg = { req: 0, started: 0, ended: 0, waited: 0, missing: 0, err: 0, lastErr: "", decoded: {} };
 function play(name, vol = 1, rate = 1, delay = 0){
-  if (!audio || !sfx[name]) return;
+  const isShot = name.startsWith("shot");
+  if (isShot) dbg.req++;
+  if (!audio) return;
+  if (!sfx[name] && isShot) name = ["shot1","shot2","shot3"].find(n => sfx[n]) || name;   // запасной выстрел
+  if (!sfx[name]) { if (isShot) dbg.missing++; return; }
   const go = () => {
-    const s = audio.createBufferSource(); s.buffer = sfx[name]; s.playbackRate.value = rate;
-    const g = audio.createGain(); g.gain.value = vol;
-    s.connect(g).connect(master || audio.destination);
-    live.add(s); s.onended = () => live.delete(s);
-    s.start(audio.currentTime + delay);
+    try {
+      const s = audio.createBufferSource(); s.buffer = sfx[name]; s.playbackRate.value = rate;
+      const g = audio.createGain(); g.gain.value = vol;
+      s.connect(g).connect(master || audio.destination);
+      live.add(s); s.onended = () => { live.delete(s); if (isShot) dbg.ended++; };
+      s.start(audio.currentTime + delay);
+      if (isShot) dbg.started++;
+    } catch (e) { dbg.err++; dbg.lastErr = String(e && e.message || e).slice(0, 60); }
   };
   if (audio.state === "running") go();
-  else audio.resume().then(() => { startKeepAlive(); go(); }).catch(()=>{});
+  else { if (isShot) dbg.waited++; audio.resume().then(() => { startKeepAlive(); go(); }).catch(e => { dbg.err++; dbg.lastErr = "resume"; }); }
 }
 function playHit(head){
   if (!audio) return;
@@ -398,7 +411,7 @@ function shoot(){
 
   const hit = aimCheck();           // попадание считается до отдачи
 
-  play("shot" + (1 + Math.floor(Math.random()*3)), 1, 0.94 + Math.random()*0.12);
+  play("shot" + (1 + Math.floor(Math.random()*3)), 1);
   play("cock", 0.6, 1, 0.12);
   if (navigator.vibrate) navigator.vibrate(hit ? [40, 30, 70] : 45);
 
@@ -431,7 +444,25 @@ function shoot(){
   updateAmmo();
   if (ammo <= 0) setTimeout(reload, 650);
 }
-$("game").addEventListener("pointerdown", e => { e.preventDefault(); unlockAudio(); onTap(); });
+$("game").addEventListener("pointerdown", e => {
+  e.preventDefault(); unlockAudio(); onTap();
+  clearTimeout(holdT); holdT = setTimeout(toggleDbg, 900);   // долгое касание: счётчики звука
+});
+let holdT = null, dbgTimer = null;
+["pointerup", "pointercancel", "pointerleave"].forEach(ev => $("game").addEventListener(ev, () => clearTimeout(holdT)));
+function toggleDbg(){
+  const el = $("dbg");
+  if (el.style.display === "block") { el.style.display = "none"; clearInterval(dbgTimer); return; }
+  el.style.display = "block";
+  const draw = () => {
+    const dec = Object.entries(dbg.decoded).map(([k, v]) => k + (v ? "+" : "−")).join(" ");
+    el.textContent = `Звук: ${audio ? audio.state : "нет"}, ${audio ? audio.sampleRate : 0} Гц\n` +
+      `Выстрелов: ${dbg.req}\nЗвук запущен: ${dbg.started}\nЗвук доиграл: ${dbg.ended}\n` +
+      `Ждали пробуждения: ${dbg.waited}\nНет файла: ${dbg.missing}\nОшибок: ${dbg.err} ${dbg.lastErr}\n` +
+      `Файлы: ${dec}`;
+  };
+  draw(); dbgTimer = setInterval(draw, 300);
+}
 ["touchstart", "touchend", "click"].forEach(ev => document.addEventListener(ev, unlockAudio, { passive: true, capture: true }));
 document.addEventListener("gesturestart", e => e.preventDefault());
 document.addEventListener("visibilitychange", () => { if (!document.hidden) { if (video.srcObject) video.play().catch(()=>{}); unlockAudio(); } });
