@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>AR-стрелялка</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+  html,body{height:100%;background:#000;color:#fff;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;overflow:hidden;overscroll-behavior:none;touch-action:manipulation}
+  #video{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;background:#000}
+  .screen{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;padding:24px;text-align:center;background:radial-gradient(circle at 50% 35%,#1d2a22 0%,#050806 70%)}
+  .screen h1{font-size:34px;font-weight:800;letter-spacing:.5px}
+  .btn{border:0;border-radius:16px;padding:18px 34px;font-size:20px;font-weight:700;color:#0b0f0c;background:#7CFF6B;min-width:220px}
+  .btn:active{transform:scale(.97)}
+  .btn:disabled{opacity:.5}
+  #status{font-size:16px;color:#b9c7bd;min-height:22px;max-width:320px;line-height:1.35}
+  #game{position:fixed;inset:0;display:none}
+  #hud{position:fixed;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top) + 12px) 16px 0;display:flex;justify-content:space-between;font-weight:700;font-size:18px;text-shadow:0 1px 3px #000,0 0 8px #000;pointer-events:none}
+  #hud .hits{color:#7CFF6B}
+  #hud .miss{color:#ffd0d0}
+  #cross{position:fixed;left:50%;top:50%;width:64px;height:64px;margin:-32px 0 0 -32px;pointer-events:none;transition:transform .08s}
+  #cross circle,#cross line{stroke:#fff;transition:stroke .1s}
+  #cross.on circle,#cross.on line{stroke:#ff2b2b}
+  #cross .dot{fill:#fff}
+  #cross.on .dot{fill:#ff2b2b}
+  #cross.kick{transform:scale(1.35)}
+  #hitmark{position:fixed;left:50%;top:50%;width:90px;height:90px;margin:-45px 0 0 -45px;pointer-events:none;opacity:0}
+  #hitmark line{stroke:#ff2b2b;stroke-width:6;stroke-linecap:round}
+  #hitmark.show{animation:hm .45s ease-out}
+  @keyframes hm{0%{opacity:1;transform:scale(.6)}30%{opacity:1;transform:scale(1.1)}100%{opacity:0;transform:scale(1.25)}}
+  #label{position:fixed;left:0;right:0;top:calc(50% + 52px);text-align:center;font-size:26px;font-weight:800;pointer-events:none;opacity:0;text-shadow:0 2px 6px #000}
+  #label.show{animation:lb .7s ease-out}
+  @keyframes lb{0%{opacity:1;transform:translateY(0)}70%{opacity:1}100%{opacity:0;transform:translateY(-14px)}}
+  #flashscreen{position:fixed;inset:0;background:#ff1e1e;opacity:0;pointer-events:none}
+  #flashscreen.show{animation:fs .25s ease-out}
+  @keyframes fs{0%{opacity:.35}100%{opacity:0}}
+  #gun{position:fixed;right:6%;bottom:-6px;width:min(52vw,300px);pointer-events:none;transform-origin:70% 100%;transition:transform .12s ease-out}
+  #gun.recoil{transform:translateY(22px) rotate(-6deg);transition:transform .04s}
+  #gun.reload{transform:translateY(55%) rotate(18deg);transition:transform .3s}
+  #muzzle{opacity:0}
+  #muzzle.show{animation:mz .09s linear}
+  @keyframes mz{0%{opacity:1}100%{opacity:0}}
+  #fire{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 28px);width:104px;height:104px;margin-left:-52px;border-radius:50%;border:4px solid rgba(255,255,255,.85);background:rgba(255,40,40,.55);color:#fff;font-size:18px;font-weight:800;box-shadow:0 4px 18px rgba(0,0,0,.5)}
+  #fire:active{background:rgba(255,40,40,.85);transform:scale(.95)}
+  #fire.empty{background:rgba(120,120,120,.6);font-size:14px}
+  #ammo{position:fixed;left:16px;bottom:calc(env(safe-area-inset-bottom) + 30px);font-size:20px;font-weight:800;text-shadow:0 1px 3px #000;pointer-events:none}
+</style>
+</head>
+<body>
+<video id="video" playsinline muted autoplay></video>
+
+<div id="start" class="screen">
+  <h1>AR-стрелялка</h1>
+  <button id="startBtn" class="btn">Начать игру</button>
+  <div id="status"></div>
+</div>
+
+<div id="game">
+  <div id="hud"><span class="hits">Попадания: <b id="hits">0</b></span><span class="miss">Промахи: <b id="miss">0</b></span></div>
+
+  <svg id="cross" viewBox="0 0 64 64" fill="none" stroke-width="3">
+    <circle cx="32" cy="32" r="18"/>
+    <line x1="32" y1="4" x2="32" y2="18"/><line x1="32" y1="46" x2="32" y2="60"/>
+    <line x1="4" y1="32" x2="18" y2="32"/><line x1="46" y1="32" x2="60" y2="32"/>
+    <circle class="dot" cx="32" cy="32" r="3" stroke="none"/>
+  </svg>
+  <svg id="hitmark" viewBox="0 0 90 90"><line x1="14" y1="14" x2="34" y2="34"/><line x1="76" y1="14" x2="56" y2="34"/><line x1="14" y1="76" x2="34" y2="56"/><line x1="76" y1="76" x2="56" y2="56"/></svg>
+  <div id="label"></div>
+  <div id="flashscreen"></div>
+
+  <svg id="gun" viewBox="0 0 300 330">
+    <defs>
+      <linearGradient id="g1" x1="0" x2="1"><stop offset="0" stop-color="#3a3f45"/><stop offset=".5" stop-color="#5b626b"/><stop offset="1" stop-color="#2a2e33"/></linearGradient>
+      <linearGradient id="g2" x1="0" x2="1"><stop offset="0" stop-color="#1c1f22"/><stop offset="1" stop-color="#34393f"/></linearGradient>
+      <radialGradient id="fl"><stop offset="0" stop-color="#fff8d0"/><stop offset=".35" stop-color="#ffd24a"/><stop offset=".7" stop-color="#ff7a1a" stop-opacity=".8"/><stop offset="1" stop-color="#ff4a00" stop-opacity="0"/></radialGradient>
+      <linearGradient id="skin" x1="0" x2="1"><stop offset="0" stop-color="#c98d6b"/><stop offset="1" stop-color="#a86d4f"/></linearGradient>
+    </defs>
+    <g id="muzzle"><circle cx="118" cy="40" r="46" fill="url(#fl)"/><path d="M118 0 L126 30 L160 14 L132 42 L168 56 L128 52 L118 86 L110 52 L70 60 L104 42 L80 10 L112 32 Z" fill="#fff3b0" opacity=".9"/></g>
+    <!-- slide -->
+    <path d="M92 58 L146 58 L176 236 L64 236 Z" fill="url(#g1)"/>
+    <path d="M98 58 L140 58 L144 74 L94 74 Z" fill="#23272b"/>
+    <rect x="111" y="52" width="16" height="10" rx="2" fill="#15181a"/>
+    <path d="M80 160 L162 160 L166 184 L76 184 Z" fill="#2b2f34"/>
+    <g stroke="#2a2e33" stroke-width="3"><line x1="82" y1="196" x2="160" y2="196"/><line x1="80" y1="206" x2="162" y2="206"/><line x1="78" y1="216" x2="164" y2="216"/></g>
+    <!-- frame and grip -->
+    <path d="M58 232 L182 232 L196 330 L44 330 Z" fill="url(#g2)"/>
+    <!-- hands -->
+    <path d="M30 250 C40 226 70 222 92 236 L96 330 L20 330 Z" fill="url(#skin)"/>
+    <path d="M270 330 L176 330 L170 246 C196 226 238 232 262 260 Z" fill="url(#skin)"/>
+    <path d="M60 262 C80 256 100 258 112 270" stroke="#8b5a41" stroke-width="3" fill="none"/>
+    <path d="M178 266 C200 258 226 262 242 276" stroke="#8b5a41" stroke-width="3" fill="none"/>
+  </svg>
+
+  <div id="ammo"></div>
+  <button id="fire">Огонь</button>
+</div>
+
+<script type="module">
+import { FilesetResolver, PoseLandmarker } from "./vendor/vision_bundle.mjs";
+
+const $ = id => document.getElementById(id);
+const video = $("video"), statusEl = $("status"), startBtn = $("startBtn");
+const cross = $("cross"), fireBtn = $("fire"), gun = $("gun");
+const MAG = 8, RELOAD_MS = 1500, FIRE_GAP_MS = 220;
+
+let landmarker = null, lastResult = null, lastVideoTime = -1;
+let hits = 0, miss = 0, ammo = MAG, reloading = false, lastShot = 0;
+let audio = null;
+
+// ---------- звук ----------
+function initAudio(){
+  try { audio = new (window.AudioContext || window.webkitAudioContext)(); } catch(e){ audio = null; }
+}
+function noiseBuffer(sec){
+  const b = audio.createBuffer(1, audio.sampleRate*sec, audio.sampleRate);
+  const d = b.getChannelData(0);
+  for (let i=0;i<d.length;i++) d[i] = (Math.random()*2-1) * Math.pow(1 - i/d.length, 3);
+  return b;
+}
+let shotBuf = null;
+function playShot(){
+  if (!audio) return;
+  if (!shotBuf) shotBuf = noiseBuffer(0.35);
+  const t = audio.currentTime;
+  const src = audio.createBufferSource(); src.buffer = shotBuf;
+  const lp = audio.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.setValueAtTime(3500, t); lp.frequency.exponentialRampToValueAtTime(300, t+0.3);
+  const g = audio.createGain(); g.gain.setValueAtTime(1.2, t); g.gain.exponentialRampToValueAtTime(0.001, t+0.35);
+  src.connect(lp).connect(g).connect(audio.destination); src.start(t);
+  const o = audio.createOscillator(); o.type = "sine"; o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(40, t+0.15);
+  const og = audio.createGain(); og.gain.setValueAtTime(0.9, t); og.gain.exponentialRampToValueAtTime(0.001, t+0.18);
+  o.connect(og).connect(audio.destination); o.start(t); o.stop(t+0.2);
+}
+function playHit(head){
+  if (!audio) return;
+  const t = audio.currentTime + 0.05;
+  const o = audio.createOscillator(); o.type = "triangle"; o.frequency.setValueAtTime(head ? 1600 : 1100, t);
+  const g = audio.createGain(); g.gain.setValueAtTime(0.5, t); g.gain.exponentialRampToValueAtTime(0.001, t+0.18);
+  o.connect(g).connect(audio.destination); o.start(t); o.stop(t+0.2);
+}
+function playClick(){
+  if (!audio) return;
+  const t = audio.currentTime;
+  [0, 0.35, 0.9].forEach((dt,i) => {
+    const o = audio.createOscillator(); o.type = "square"; o.frequency.setValueAtTime(i===2 ? 900 : 500, t+dt);
+    const g = audio.createGain(); g.gain.setValueAtTime(0.15, t+dt); g.gain.exponentialRampToValueAtTime(0.001, t+dt+0.05);
+    o.connect(g).connect(audio.destination); o.start(t+dt); o.stop(t+dt+0.06);
+  });
+}
+
+// ---------- запуск ----------
+startBtn.addEventListener("click", async () => {
+  startBtn.disabled = true;
+  initAudio(); if (audio && audio.state === "suspended") audio.resume();
+  statusEl.textContent = "Включаю камеру…";
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({
+      audio: false,
+      video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } }
+    });
+    video.srcObject = stream;
+    await video.play();
+  } catch (e) {
+    statusEl.textContent = "Нет доступа к камере. Разрешите камеру для этого сайта в настройках браузера и обновите страницу.";
+    startBtn.disabled = false;
+    return;
+  }
+  statusEl.textContent = "Загружаю распознавание людей…";
+  try {
+    const files = await FilesetResolver.forVisionTasks("./vendor/wasm");
+    const opts = (delegate) => ({
+      baseOptions: { modelAssetPath: "./vendor/pose_landmarker_lite.task", delegate },
+      runningMode: "VIDEO", numPoses: 4,
+      minPoseDetectionConfidence: 0.5, minPosePresenceConfidence: 0.5, minTrackingConfidence: 0.5
+    });
+    try { landmarker = await PoseLandmarker.createFromOptions(files, opts("GPU")); }
+    catch (e) { landmarker = await PoseLandmarker.createFromOptions(files, opts("CPU")); }
+  } catch (e) {
+    statusEl.textContent = "Не удалось загрузить распознавание. Обновите страницу.";
+    startBtn.disabled = false;
+    return;
+  }
+  $("start").style.display = "none";
+  $("game").style.display = "block";
+  updateAmmo();
+  requestAnimationFrame(loop);
+});
+
+// ---------- распознавание ----------
+function loop(){
+  if (landmarker && video.readyState >= 2 && video.currentTime !== lastVideoTime) {
+    lastVideoTime = video.currentTime;
+    try {
+      const r = landmarker.detectForVideo(video, performance.now());
+      lastResult = { poses: (r.landmarks || []).map(p => p.map(l => ({x:l.x, y:l.y, v:l.visibility ?? 1}))), at: performance.now() };
+    } catch (e) {}
+    cross.classList.toggle("on", !!aimCheck());
+  }
+  requestAnimationFrame(loop);
+}
+
+// точка прицела: центр экрана = центр кадра (видео растянуто с обрезкой по центру)
+function aimCheck(){
+  if (!lastResult || performance.now() - lastResult.at > 400) return null;
+  const W = video.videoWidth, H = video.videoHeight;
+  if (!W || !H) return null;
+  const P = { x: W/2, y: H/2 };
+  let best = null;
+  for (const pose of lastResult.poses) {
+    const r = hitTest(pose, P, W, H);
+    if (r === "head") return "head";
+    if (r) best = r;
+  }
+  return best;
+}
+
+const dist = (a,b) => Math.hypot(a.x-b.x, a.y-b.y);
+function segDist(p, a, b){
+  const dx=b.x-a.x, dy=b.y-a.y, l2=dx*dx+dy*dy;
+  let t = l2 ? ((p.x-a.x)*dx+(p.y-a.y)*dy)/l2 : 0; t = Math.max(0, Math.min(1, t));
+  return Math.hypot(p.x-(a.x+t*dx), p.y-(a.y+t*dy));
+}
+function inPoly(p, pts){
+  let c = false;
+  for (let i=0, j=pts.length-1; i<pts.length; j=i++) {
+    const a=pts[i], b=pts[j];
+    if (((a.y>p.y)!==(b.y>p.y)) && (p.x < (b.x-a.x)*(p.y-a.y)/(b.y-a.y)+a.x)) c = !c;
+  }
+  return c;
+}
+function hitTest(pose, P, W, H){
+  const L = i => ({ x: pose[i].x*W, y: pose[i].y*H, v: pose[i].v });
+  const nose=L(0), earL=L(7), earR=L(8), sL=L(11), sR=L(12), hL=L(23), hR=L(24);
+  const sM = { x:(sL.x+sR.x)/2, y:(sL.y+sR.y)/2 }, hM = { x:(hL.x+hR.x)/2, y:(hL.y+hR.y)/2 };
+  const scale = Math.max(dist(sL,sR), dist(sM,hM)*0.6, 20);
+
+  // голова
+  const headC = (earL.v>0.4 && earR.v>0.4) ? { x:(earL.x+earR.x+nose.x)/3, y:(earL.y+earR.y+nose.y)/3 } : nose;
+  const headR = Math.max(dist(earL,earR)*0.8, scale*0.33);
+  if (dist(P, headC) < headR) return "head";
+
+  // шея и корпус
+  if (segDist(P, nose, sM) < scale*0.16) return "body";
+  if (inPoly(P, [sL, sR, hR, hL])) return "body";
+  if (segDist(P, sL, sR) < scale*0.15 || segDist(P, sL, hL) < scale*0.15 || segDist(P, sR, hR) < scale*0.15 || segDist(P, hL, hR) < scale*0.15) return "body";
+
+  // руки и ноги
+  const limbs = [[11,13,0.14],[13,15,0.12],[12,14,0.14],[14,16,0.12],[23,25,0.2],[25,27,0.16],[24,26,0.2],[26,28,0.16]];
+  for (const [a,b,k] of limbs) {
+    const A=L(a), B=L(b);
+    if (A.v < 0.4 || B.v < 0.4) continue;
+    if (segDist(P, A, B) < scale*k) return "body";
+  }
+  return null;
+}
+
+// ---------- выстрел ----------
+function restart(el, cls){ el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
+function showLabel(text, color){
+  const l = $("label"); l.textContent = text; l.style.color = color; restart(l, "show");
+}
+function updateAmmo(){
+  $("ammo").textContent = reloading ? "" : ammo + " / " + MAG;
+  fireBtn.classList.toggle("empty", reloading);
+  fireBtn.textContent = reloading ? "Перезарядка" : "Огонь";
+}
+function reload(){
+  if (reloading) return;
+  reloading = true; updateAmmo(); playClick();
+  gun.classList.add("reload");
+  setTimeout(() => { gun.classList.remove("reload"); }, RELOAD_MS - 300);
+  setTimeout(() => { ammo = MAG; reloading = false; updateAmmo(); }, RELOAD_MS);
+}
+function shoot(){
+  const now = performance.now();
+  if (reloading || now - lastShot < FIRE_GAP_MS) return;
+  if (ammo <= 0) { reload(); return; }
+  lastShot = now; ammo--;
+  if (audio && audio.state === "suspended") audio.resume();
+  playShot();
+  if (navigator.vibrate) navigator.vibrate(30);
+  restart($("muzzle"), "show");
+  gun.classList.add("recoil"); setTimeout(() => gun.classList.remove("recoil"), 70);
+  cross.classList.add("kick"); setTimeout(() => cross.classList.remove("kick"), 90);
+
+  const hit = aimCheck();
+  if (hit) {
+    hits++; $("hits").textContent = hits;
+    restart($("hitmark"), "show"); restart($("flashscreen"), "show");
+    showLabel(hit === "head" ? "В голову!" : "Попадание", hit === "head" ? "#ffcf3a" : "#ff4040");
+    playHit(hit === "head");
+    if (navigator.vibrate) navigator.vibrate([30, 40, 60]);
+  } else {
+    miss++; $("miss").textContent = miss;
+    showLabel("Промах", "#ffffff");
+  }
+  updateAmmo();
+  if (ammo <= 0) setTimeout(reload, 250);
+}
+fireBtn.addEventListener("pointerdown", e => { e.preventDefault(); shoot(); });
+document.addEventListener("gesturestart", e => e.preventDefault());
+document.addEventListener("visibilitychange", () => { if (!document.hidden && video.srcObject) video.play().catch(()=>{}); });
+</script>
+</body>
+</html>
