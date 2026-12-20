@@ -43,7 +43,8 @@
   #vignette{position:fixed;inset:0;pointer-events:none;opacity:0;box-shadow:inset 0 0 120px 40px rgba(255,0,0,.75)}
   #vignette.show{animation:vg .35s ease-out}
   @keyframes vg{0%{opacity:1}100%{opacity:0}}
-  #gun{position:fixed;right:-14%;bottom:-11%;width:min(98vw,560px);pointer-events:none;will-change:transform}
+  #gun{position:fixed;right:-26vw;bottom:-4vh;width:min(100vw,460px);overflow:visible;pointer-events:none;will-change:transform}
+  @media (orientation:landscape){#gun{right:-4vw;bottom:-14vh;width:min(70vh,460px)}}
   #gunInner{transform-origin:78% 80%;transform-box:view-box;transition:transform .22s cubic-bezier(.2,.8,.3,1)}
   #gunInner.recoil{transform:translate(4%,4%) rotate(14deg);transition:transform .045s ease-out}
   #gunInner.reload{transform:translate(18%,38%) rotate(-38deg);transition:transform .35s ease-in-out}
@@ -87,7 +88,7 @@
   <div id="label"></div>
 
   <!-- Револьвер -->
-  <svg id="gun" viewBox="0 0 620 340">
+  <svg id="gun" viewBox="100 -120 520 520">
     <defs>
       <linearGradient id="steelV" x1="0" y1="0" x2="0" y2="1">
         <stop offset="0" stop-color="#9aa3ad"/><stop offset=".18" stop-color="#5b636c"/><stop offset=".5" stop-color="#2b3036"/><stop offset=".82" stop-color="#1a1d21"/><stop offset="1" stop-color="#3d434a"/>
@@ -115,7 +116,7 @@
     </defs>
 
     <g id="gunInner">
-      <g transform="rotate(-16 470 250)">
+      <g transform="rotate(24 470 250)">
         <!-- вспышка у дула -->
         <g id="muzzleFx" transform="translate(26 89)">
           <g id="flashRot">
