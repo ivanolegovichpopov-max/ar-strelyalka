@@ -2,7 +2,7 @@
 import * as THREE from "./vendor/three/three.module.js";
 import { RoomEnvironment } from "./vendor/three/RoomEnvironment.js";
 
-const CFG = { x: 0.085, xl: 0.16, y: -0.085, z: -0.3, roll: -0.18, s: 1 };
+const CFG = { x: 0.065, xl: 0.16, y: -0.085, z: -0.27, d: 0.7, roll: -0.2, s: 1 };
 
 export function createGun(canvas){
   const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: "high-performance" });
@@ -163,8 +163,9 @@ export function createGun(canvas){
   function update(dt, aimX, aimY, swayX, swayY){
     // точка, куда смотрит ствол: луч через прицел на расстоянии 6 м
     ndc.set((W/2 + aimX) / W * 2 - 1, -((H/2 + aimY) / H * 2 - 1), 0.5).unproject(camera);
-    target.copy(ndc).sub(camera.position).normalize().multiplyScalar(6).add(camera.position);
     const c = Object.assign({}, CFG, self.__gunCfg || {});
+    // ствол смотрит на точку луча прицела: на экране его линия проходит ровно через прицел
+    target.copy(ndc).sub(camera.position).normalize().multiplyScalar(c.d).add(camera.position);
     const portrait = H >= W;
     root.position.set((portrait ? c.x : c.xl) + swayX*0.00004, c.y + swayY*0.00004, c.z);
     root.lookAt(target);
