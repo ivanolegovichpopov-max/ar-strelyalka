@@ -2,7 +2,7 @@
 import * as THREE from "./vendor/three/three.module.js";
 import { RoomEnvironment } from "./vendor/three/RoomEnvironment.js";
 
-const CFG = { x: 0.07, xl: 0.16, y: -0.1, z: -0.33, yaw: 0.3, pitch: 0.06, roll: -0.12, s: 1 };
+const CFG = { x: 0.085, xl: 0.16, y: -0.085, z: -0.3, roll: -0.18, s: 1 };
 
 export function createGun(canvas){
   const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: "high-performance" });
@@ -60,8 +60,27 @@ export function createGun(canvas){
   for (let i = 0; i < 6; i++) model.add(mesh(new THREE.BoxGeometry(0.0082, 0.0035, 0.01), steelDark, 0, BORE_Y + 0.011, 0.095 + i*0.019)); // вентиляция
   model.add(mesh(new THREE.BoxGeometry(0.0035, 0.009, 0.012), steel, 0, BORE_Y + 0.016, 0.205));        // мушка
   model.add(mesh(new THREE.BoxGeometry(0.0036, 0.003, 0.004), red, 0, BORE_Y + 0.019, 0.207));
-  model.add(mesh(alongZ(new THREE.CylinderGeometry(0.0075, 0.0075, 0.118, 32)), steel, 0, -0.003, 0.14));  // кожух экстрактора
-  model.add(mesh(new THREE.BoxGeometry(0.009, 0.01, 0.118), steel, 0, 0.004, 0.14));
+  // полноразмерный прилив под стволом
+  model.add(extrude([[0.080,0.006],[0.208,0.006],[0.210,0.000],[0.210,-0.012],[0.204,-0.016],[0.090,-0.016],[0.080,-0.010]], 0.0165, 0.0012, steel));
+  model.add(mesh(alongZ(new THREE.CylinderGeometry(0.0028, 0.0028, 0.004, 16)), steelDark, 0, -0.008, 0.2105)); // торец экстрактора
+  for (let i = 0; i < 18; i++) model.add(mesh(new THREE.BoxGeometry(0.0084, 0.0006, 0.0012), steelDark, 0, BORE_Y + 0.0126, 0.205 - i*0.0035)); // насечка на мушке
+  model.add(extrude([[0.196,0.0185],[0.212,0.0185],[0.212,0.0285],[0.206,0.0285]], 0.0034, 0.0006, steel)); // мушка-рампа
+  // целик с регулировкой
+  model.add(mesh(new THREE.BoxGeometry(0.012, 0.005, 0.01), steelDark, 0, 0.031, 0.008));
+  model.add(mesh(new THREE.BoxGeometry(0.0035, 0.0052, 0.0104), black, 0, 0.0318, 0.008));
+  const adj = mesh(new THREE.CylinderGeometry(0.0015, 0.0015, 0.004, 10), steelLight, 0.007, 0.031, 0.008); adj.rotation.z = Math.PI/2; model.add(adj);
+  // насечка на верхней планке рамки
+  for (let i = 0; i < 14; i++) model.add(mesh(new THREE.BoxGeometry(0.0062, 0.0005, 0.0012), steelDark, 0, 0.0284, 0.018 + i*0.0038));
+  // швы боковой крышки рамки
+  [[0.0152],[-0.0152]].forEach(([x]) => {
+    model.add(mesh(new THREE.BoxGeometry(0.0006, 0.0006, 0.05), black, x, -0.024, 0.05));
+    model.add(mesh(new THREE.BoxGeometry(0.0006, 0.028, 0.0006), black, x, -0.01, 0.022));
+  });
+  // защёлка барабана
+  const latch = extrude([[0.016,0.006],[0.026,0.006],[0.027,0.001],[0.017,0.001]], 0.004, 0.0006, steelLight); latch.position.x = 0.017; model.add(latch);
+  for (let i = 0; i < 4; i++) model.add(mesh(new THREE.BoxGeometry(0.0008, 0.0046, 0.0006), steelDark, 0.0192, 0.0035, 0.018 + i*0.0022));
+  // щит за барабаном
+  model.add(mesh(alongZ(new THREE.CylinderGeometry(0.019, 0.019, 0.003, 40)), steelDark, 0, BORE_Y - 0.0135, 0.0265));
   model.add(mesh(alongZ(new THREE.CylinderGeometry(0.0045, 0.0045, 0.004, 24)), black, 0, BORE_Y, 0.2115)); // канал ствола
   model.add(mesh(new THREE.TorusGeometry(0.0068, 0.0016, 10, 32), steelLight, 0, BORE_Y, 0.212));
 
@@ -69,7 +88,10 @@ export function createGun(canvas){
   const CYL_Y = BORE_Y - 0.0135, CYL_Z = 0.05;
   const crane = new THREE.Group(); crane.position.set(-0.012, -0.024, CYL_Z); model.add(crane);
   const cylinder = new THREE.Group(); cylinder.position.set(0.012, CYL_Y + 0.024, 0); crane.add(cylinder);
-  cylinder.add(mesh(alongZ(new THREE.CylinderGeometry(0.0205, 0.0205, 0.044, 48)), steelLight));
+  cylinder.add(mesh(alongZ(new THREE.CylinderGeometry(0.0205, 0.0205, 0.040, 48)), steelLight));
+  cylinder.add(mesh(alongZ(new THREE.CylinderGeometry(0.0188, 0.0205, 0.002, 48)), steelLight, 0, 0, 0.021));   // фаски
+  cylinder.add(mesh(alongZ(new THREE.CylinderGeometry(0.0205, 0.0188, 0.002, 48)), steelLight, 0, 0, -0.021));
+  for (let i = 0; i < 6; i++) { const a = i/6*Math.PI*2; const st = mesh(new THREE.BoxGeometry(0.003, 0.0012, 0.006), steelDark, Math.cos(a)*0.0202, Math.sin(a)*0.0202, -0.012); st.rotation.z = a + Math.PI/2; cylinder.add(st); } // выемки стопора
   for (let i = 0; i < 6; i++) {
     const a = i/6*Math.PI*2 + Math.PI/6;
     const fl = mesh(new THREE.CapsuleGeometry(0.0032, 0.022, 4, 12), steelDark, Math.cos(a)*0.0195, Math.sin(a)*0.0195, 0);
@@ -85,6 +107,7 @@ export function createGun(canvas){
   // курок
   const hammer = new THREE.Group(); hammer.position.set(0, 0.012, 0.002); model.add(hammer);
   hammer.add(extrude([[0.004,-0.004],[0.002,0.012],[-0.006,0.022],[-0.016,0.026],[-0.019,0.022],[-0.010,0.016],[-0.004,0.002]], 0.008, 0.001, steelLight));
+  for (let i = 0; i < 5; i++) { const ln = mesh(new THREE.BoxGeometry(0.0094, 0.0006, 0.0009), steelDark, 0, 0.0205 + i*0.0011, -0.008 - i*0.0022); ln.rotation.x = -0.5; hammer.add(ln); }
   const HAMMER_COCKED = 0, HAMMER_DOWN = 0.55;
 
   // спусковая скоба и крючок
@@ -92,10 +115,14 @@ export function createGun(canvas){
   guard.rotation.set(0, Math.PI/2, Math.PI); model.add(guard);
   const trig = extrude([[0.004,0],[0.002,-0.008],[-0.002,-0.014],[-0.004,-0.012],[-0.001,-0.006],[0,0]], 0.004, 0.0008, steelLight);
   trig.position.set(0, -0.027, 0.03); model.add(trig);
+  for (let i = 0; i < 4; i++) model.add(mesh(new THREE.BoxGeometry(0.0046, 0.0005, 0.0008), steelDark, 0, -0.03 - i*0.0022, 0.0335 - i*0.0012));
 
   // рукоять
   const gripPts = [[0.010,-0.026],[0.006,-0.060],[0.001,-0.094],[-0.010,-0.112],[-0.040,-0.110],[-0.043,-0.096],[-0.031,-0.052],[-0.018,-0.014],[-0.008,0.006],[0.000,-0.016]];
   model.add(extrude(gripPts, 0.038, 0.004, wood));
+  // металлический каркас рукояти по краю
+  model.add(extrude([[0.0115,-0.024],[0.0075,-0.060],[0.0025,-0.095],[-0.009,-0.1145],[-0.041,-0.1125],[-0.0445,-0.096],[-0.0325,-0.052],[-0.0195,-0.014],[-0.0095,0.0075],[-0.006,0.004],[-0.016,-0.014],[-0.029,-0.052],[-0.041,-0.097],[-0.039,-0.108],[-0.011,-0.110],[0.0,-0.093],[0.005,-0.06],[0.0085,-0.026]], 0.022, 0.001, steel));
+  const gs = mesh(new THREE.CylinderGeometry(0.0028, 0.0028, 0.0478, 16), steelLight, 0, -0.085, -0.024); gs.rotation.z = Math.PI/2; model.add(gs); // винт рукояти
   const med = mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.047, 24), brass, 0, -0.06, -0.016); med.rotation.z = Math.PI/2; model.add(med);
   // винты
   [[0.036,-0.02],[0.012,0.004],[0.06,-0.02]].forEach(([z,y]) => { const s = mesh(new THREE.CylinderGeometry(0.0025,0.0025,0.0335,16), steelLight, 0, y, z); s.rotation.z = Math.PI/2; model.add(s); });
@@ -114,7 +141,7 @@ export function createGun(canvas){
   // иерархия: корень (наводится на прицел) -> отдача (вращение вокруг рукояти) -> модель
   const root = new THREE.Group(); scene.add(root);
   const recoil = new THREE.Group(); recoil.position.set(0, -0.04, -0.02); root.add(recoil);
-  model.position.set(0, 0.04, 0.02); recoil.add(model);
+  model.position.set(0, 0.04 - BORE_Y, 0.02); recoil.add(model);   // ось ствола совпадает с осью корня
   model.scale.setScalar(1.0);
 
   // ---------- состояние анимаций ----------
@@ -124,7 +151,7 @@ export function createGun(canvas){
 
   function resize(){
     W = innerWidth; H = innerHeight;
-    renderer.setPixelRatio(Math.min(2, devicePixelRatio || 1));
+    renderer.setPixelRatio(Math.min(1.5, devicePixelRatio || 1));
     renderer.setSize(W, H, false);
     camera.aspect = W / H; camera.updateProjectionMatrix();
   }
@@ -141,7 +168,7 @@ export function createGun(canvas){
     const portrait = H >= W;
     root.position.set((portrait ? c.x : c.xl) + swayX*0.00004, c.y + swayY*0.00004, c.z);
     root.lookAt(target);
-    root.rotateY(c.yaw); root.rotateX(c.pitch); root.rotateZ(c.roll);
+    root.rotateZ(c.roll);   // крен вокруг оси ствола не уводит его с прицела
     root.scale.setScalar(c.s);
 
     // отдача: пружина
@@ -167,7 +194,7 @@ export function createGun(canvas){
       if (t >= 1) reloadT = -1;
     }
     model.rotation.set(-tilt, 0, roll);
-    model.position.y = 0.04 - drop;
+    model.position.y = 0.04 - BORE_Y - drop;
     crane.rotation.z = swing;
 
     // вспышка
