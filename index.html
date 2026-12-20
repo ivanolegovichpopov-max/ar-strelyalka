@@ -22,9 +22,14 @@
   #glow{position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(circle at var(--gx,80%) var(--gy,75%),rgba(255,190,90,.55) 0%,rgba(255,120,30,.18) 30%,rgba(0,0,0,0) 60%)}
   #glow.show{animation:gl .18s ease-out}
   @keyframes gl{0%{opacity:1}100%{opacity:0}}
-  #hud{position:fixed;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top) + 12px) 16px 0;display:flex;justify-content:space-between;font-weight:700;font-size:18px;text-shadow:0 1px 3px #000,0 0 8px #000;pointer-events:none}
-  #hud .hits{color:#7CFF6B}
-  #hud .miss{color:#ffd0d0}
+  #hud{position:fixed;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top) + 12px) 16px 0;display:grid;grid-template-columns:1fr 1fr;row-gap:4px;font-weight:700;font-size:17px;text-shadow:0 1px 3px #000,0 0 8px #000;pointer-events:none}
+  #hud span:nth-child(even){text-align:right}
+  #hud .head{color:#ffcf3a}
+  #hud .body{color:#ff5a5a}
+  #hud .dmg{color:#fff}
+  #hud .miss{color:#c9d2da}
+  .dnum{position:fixed;font-size:34px;font-weight:900;pointer-events:none;z-index:3;text-shadow:0 2px 6px #000,0 0 10px rgba(0,0,0,.8);animation:dn .9s ease-out forwards}
+  @keyframes dn{0%{opacity:1;transform:translate(-50%,-50%) scale(1.5)}20%{transform:translate(-50%,-70%) scale(1)}100%{opacity:0;transform:translate(-50%,-160%) scale(.9)}}
   #aim{position:fixed;left:50%;top:50%;width:0;height:0;pointer-events:none;will-change:transform}
   #cross{position:absolute;left:-34px;top:-34px;width:68px;height:68px;transition:transform .08s}
   #cross circle,#cross line{stroke:#fff;transition:stroke .1s}
@@ -66,7 +71,7 @@
 <div id="game">
   <div id="glow"></div>
   <div id="vignette"></div>
-  <div id="hud"><span class="hits">Попадания: <b id="hits">0</b></span><span class="miss">Промахи: <b id="miss">0</b></span></div>
+  <div id="hud"><span class="head">В голову: <b id="headN">0</b></span><span class="body">В тело: <b id="bodyN">0</b></span><span class="dmg">Урон: <b id="dmgN">0</b></span><span class="miss">Промахи: <b id="miss">0</b></span></div>
 
   <div id="aim">
     <svg id="cross" viewBox="0 0 68 68" fill="none" stroke-width="3">
@@ -102,7 +107,8 @@ let gun3d = null;
 const MAG = 6, FIRE_GAP_MS = 380, RELOAD_MS = 2100;
 
 let landmarker = null, lastResult = null, lastVideoTime = -1, lastDetect = 0;
-let hits = 0, miss = 0, ammo = MAG, reloading = false, lastShot = 0, cyl = 0;
+const DMG = { head: 100, body: 40 };
+let headN = 0, bodyN = 0, dmg = 0, miss = 0, ammo = MAG, reloading = false, lastShot = 0, cyl = 0;
 let audio = null, sfx = {};
 let aimX = 0, aimY = 0, kick = 0, shake = 0;
 
@@ -119,15 +125,31 @@ function updateAmmo(){
 }
 
 // ---------- звук ----------
-// iPhone: звук идёт как у медиа, даже при беззвучном режиме; контекст будим на каждом касании
+// iPhone: звук играет как медиа (и в беззвучном режиме).
+// Причины пропусков на iPhone: 1) после тишины iOS усыпляет аудиовыход, и начало короткого выстрела
+// съедается при пробуждении; 2) включение камеры прерывает аудиоконтекст, а разбудить его можно только
+// по касанию (touchstart/touchend/click), а не по pointerdown. Поэтому: постоянный беззвучный поток,
+// пробуждение на всех касаниях и отложенный запуск звука, пока контекст не проснулся.
+let master = null, keepAlive = null;
+function startKeepAlive(){
+  if (!audio || keepAlive) return;
+  try {
+    const b = audio.createBuffer(1, audio.sampleRate, audio.sampleRate);
+    keepAlive = audio.createBufferSource(); keepAlive.buffer = b; keepAlive.loop = true;
+    keepAlive.connect(audio.destination); keepAlive.start();
+  } catch (e) { keepAlive = null; }
+}
 function unlockAudio(){
   if (!audio) return;
-  if (audio.state !== "running") audio.resume().catch(()=>{});
-  try { const b = audio.createBuffer(1, 1, 22050), s = audio.createBufferSource(); s.buffer = b; s.connect(audio.destination); s.start(0); } catch(e) {}
+  if (audio.state !== "running") audio.resume().then(startKeepAlive).catch(()=>{});
+  else startKeepAlive();
 }
 async function loadSounds(){
   try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch(e) {}
   try { audio = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: "interactive" }); } catch(e){ audio = null; return; }
+  master = audio.createDynamicsCompressor();
+  master.threshold.value = -6; master.knee.value = 6; master.ratio.value = 4; master.attack.value = 0.002; master.release.value = 0.15;
+  master.connect(audio.destination);
   unlockAudio();
   audio.onstatechange = () => { if (audio.state !== "running" && document.visibilityState === "visible") audio.resume().catch(()=>{}); };
   const names = ["shot1","shot2","shot3","cock","empty","reload","casings"];
@@ -138,19 +160,25 @@ async function loadSounds(){
     } catch(e) {}
   }));
 }
+const live = new Set();   // держим ссылки на звучащие источники, чтобы Safari их не выбросил
 function play(name, vol = 1, rate = 1, delay = 0){
   if (!audio || !sfx[name]) return;
-  if (audio.state !== "running") audio.resume().catch(()=>{});
-  const s = audio.createBufferSource(); s.buffer = sfx[name]; s.playbackRate.value = rate;
-  const g = audio.createGain(); g.gain.value = vol;
-  s.connect(g).connect(audio.destination); s.start(audio.currentTime + delay);
+  const go = () => {
+    const s = audio.createBufferSource(); s.buffer = sfx[name]; s.playbackRate.value = rate;
+    const g = audio.createGain(); g.gain.value = vol;
+    s.connect(g).connect(master || audio.destination);
+    live.add(s); s.onended = () => live.delete(s);
+    s.start(audio.currentTime + delay);
+  };
+  if (audio.state === "running") go();
+  else audio.resume().then(() => { startKeepAlive(); go(); }).catch(()=>{});
 }
 function playHit(head){
   if (!audio) return;
   const t = audio.currentTime + 0.06;
   const o = audio.createOscillator(); o.type = "triangle"; o.frequency.setValueAtTime(head ? 1600 : 1100, t);
   const g = audio.createGain(); g.gain.setValueAtTime(0.45, t); g.gain.exponentialRampToValueAtTime(0.001, t+0.18);
-  o.connect(g).connect(audio.destination); o.start(t); o.stop(t+0.2);
+  o.connect(g).connect(master || audio.destination); o.start(t); o.stop(t+0.2);
 }
 
 // ---------- камера: самая широкая задняя ----------
@@ -377,10 +405,15 @@ function shoot(){
 
   emitImpact(!!hit);
   if (hit) {
-    hits++; $("hits").textContent = hits;
+    if (hit === "head") { headN++; $("headN").textContent = headN; } else { bodyN++; $("bodyN").textContent = bodyN; }
+    dmg += DMG[hit]; $("dmgN").textContent = dmg;
+    const dn = document.createElement("div"); dn.className = "dnum";
+    dn.textContent = DMG[hit]; dn.style.color = hit === "head" ? "#ffcf3a" : "#ff4040";
+    dn.style.left = (innerWidth/2 + aimX + 40) + "px"; dn.style.top = (innerHeight/2 + aimY - 10) + "px";
+    $("game").appendChild(dn); setTimeout(() => dn.remove(), 950);
     $("hitmark").classList.toggle("gold", hit === "head");
     restart($("hitmark"), "show"); restart($("vignette"), "show");
-    showLabel(hit === "head" ? "В голову!" : "Попадание", hit === "head" ? "#ffcf3a" : "#ff4040");
+    showLabel(hit === "head" ? "В голову" : "В тело", hit === "head" ? "#ffcf3a" : "#ff4040");
     playHit(hit === "head");
   } else {
     miss++; $("miss").textContent = miss;
@@ -390,7 +423,7 @@ function shoot(){
   if (ammo <= 0) setTimeout(reload, 650);
 }
 $("game").addEventListener("pointerdown", e => { e.preventDefault(); unlockAudio(); shoot(); });
-document.addEventListener("touchend", unlockAudio, { passive: true });
+["touchstart", "touchend", "click"].forEach(ev => document.addEventListener(ev, unlockAudio, { passive: true, capture: true }));
 document.addEventListener("gesturestart", e => e.preventDefault());
 document.addEventListener("visibilitychange", () => { if (!document.hidden) { if (video.srcObject) video.play().catch(()=>{}); unlockAudio(); } });
 </script>
