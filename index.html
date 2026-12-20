@@ -104,7 +104,7 @@ const $ = id => document.getElementById(id);
 const video = $("video"), statusEl = $("status"), startBtn = $("startBtn");
 const cross = $("cross"), aim = $("aim"), stage = $("stage");
 let gun3d = null;
-const MAG = 6, FIRE_GAP_MS = 380, RELOAD_MS = 2100;
+const MAG = 6, FIRE_GAP_MS = 150, RELOAD_MS = 2100;
 
 let landmarker = null, lastResult = null, lastVideoTime = -1, lastDetect = 0;
 const DMG = { head: 100, body: 40 };
@@ -381,16 +381,25 @@ function reload(){
   for (let i = 1; i <= missing; i++) setTimeout(() => { ammo = Math.min(MAG, ammo + 1); updateAmmo(); }, 300 + step * i);
   setTimeout(() => { ammo = MAG; reloading = false; cyl = 0; updateAmmo(); }, RELOAD_MS);
 }
+// каждое касание даёт выстрел: слишком быстрое касание не теряется, а ждёт своей очереди;
+// во время перезарядки касание отвечает щелчком пустого барабана
+let queued = null, lastClick = 0;
+function onTap(){
+  const now = performance.now();
+  if (reloading) { if (now - lastClick > 120) { lastClick = now; play("empty", 0.7); } return; }
+  const wait = lastShot + FIRE_GAP_MS - now;
+  if (wait <= 0) { shoot(); return; }
+  if (!queued) queued = setTimeout(() => { queued = null; if (!reloading) shoot(); }, wait);
+}
 function shoot(){
   const now = performance.now();
-  if (reloading || now - lastShot < FIRE_GAP_MS) return;
   if (ammo <= 0) { play("empty"); reload(); return; }
   lastShot = now; ammo--;
 
   const hit = aimCheck();           // попадание считается до отдачи
 
   play("shot" + (1 + Math.floor(Math.random()*3)), 1, 0.94 + Math.random()*0.12);
-  play("cock", 0.9, 1, 0.22);
+  play("cock", 0.6, 1, 0.12);
   if (navigator.vibrate) navigator.vibrate(hit ? [40, 30, 70] : 45);
 
   if (gun3d) gun3d.fire();
@@ -422,7 +431,7 @@ function shoot(){
   updateAmmo();
   if (ammo <= 0) setTimeout(reload, 650);
 }
-$("game").addEventListener("pointerdown", e => { e.preventDefault(); unlockAudio(); shoot(); });
+$("game").addEventListener("pointerdown", e => { e.preventDefault(); unlockAudio(); onTap(); });
 ["touchstart", "touchend", "click"].forEach(ev => document.addEventListener(ev, unlockAudio, { passive: true, capture: true }));
 document.addEventListener("gesturestart", e => e.preventDefault());
 document.addEventListener("visibilitychange", () => { if (!document.hidden) { if (video.srcObject) video.play().catch(()=>{}); unlockAudio(); } });
