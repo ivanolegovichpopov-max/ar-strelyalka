@@ -8,22 +8,22 @@ export function createGun(canvas){
   const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: "high-performance" });
   renderer.setClearColor(0x000000, 0);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.3;
+  renderer.toneMappingExposure = 1.1;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
 
   const scene = new THREE.Scene();
   const pmrem = new THREE.PMREMGenerator(renderer);
   scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-  scene.environmentIntensity = 1.5;
+  scene.environmentIntensity = 1.0;
 
   const camera = new THREE.PerspectiveCamera(48, 1, 0.01, 50);
   scene.add(new THREE.HemisphereLight(0xdfe8ff, 0x2a2018, 0.6));
-  const key = new THREE.DirectionalLight(0xffffff, 2.2); key.position.set(-1, 2, 1.5); scene.add(key);
+  const key = new THREE.DirectionalLight(0xffffff, 1.6); key.position.set(-1, 2, 1.5); scene.add(key);
   const rim = new THREE.DirectionalLight(0x9fc4ff, 1.2); rim.position.set(2, 0.5, -2); scene.add(rim);
 
   // ---------- материалы ----------
-  const steel = new THREE.MeshStandardMaterial({ color: 0x6b7279, metalness: 0.92, roughness: 0.3 });
-  const steelLight = new THREE.MeshStandardMaterial({ color: 0x8d949c, metalness: 0.95, roughness: 0.22 });
+  const steel = new THREE.MeshStandardMaterial({ color: 0x50565d, metalness: 0.95, roughness: 0.27 });
+  const steelLight = new THREE.MeshStandardMaterial({ color: 0x6a7179, metalness: 0.95, roughness: 0.2 });
   const steelDark = new THREE.MeshStandardMaterial({ color: 0x26292d, metalness: 0.9, roughness: 0.45 });
   const black = new THREE.MeshStandardMaterial({ color: 0x030303, metalness: 0, roughness: 0.9 });
   const brass = new THREE.MeshStandardMaterial({ color: 0xc89a3c, metalness: 1, roughness: 0.3 });
