@@ -2,18 +2,19 @@
 import * as THREE from "./vendor/three/three.module.js";
 import { RoomEnvironment } from "./vendor/three/RoomEnvironment.js";
 
-const CFG = { x: 0.062, xl: 0.13, y: -0.11, z: -0.25, yaw: 0, pitch: 0, roll: 0, s: 1 };
+const CFG = { x: 0.07, xl: 0.16, y: -0.1, z: -0.33, yaw: 0.3, pitch: 0.06, roll: -0.12, s: 1 };
 
 export function createGun(canvas){
   const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: "high-performance" });
   renderer.setClearColor(0x000000, 0);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.05;
+  renderer.toneMappingExposure = 1.3;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
 
   const scene = new THREE.Scene();
   const pmrem = new THREE.PMREMGenerator(renderer);
   scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  scene.environmentIntensity = 1.5;
 
   const camera = new THREE.PerspectiveCamera(48, 1, 0.01, 50);
   scene.add(new THREE.HemisphereLight(0xdfe8ff, 0x2a2018, 0.6));
@@ -21,9 +22,9 @@ export function createGun(canvas){
   const rim = new THREE.DirectionalLight(0x9fc4ff, 1.2); rim.position.set(2, 0.5, -2); scene.add(rim);
 
   // ---------- материалы ----------
-  const steel = new THREE.MeshStandardMaterial({ color: 0x2a2e33, metalness: 1, roughness: 0.3 });
-  const steelLight = new THREE.MeshStandardMaterial({ color: 0x41474f, metalness: 1, roughness: 0.24 });
-  const steelDark = new THREE.MeshStandardMaterial({ color: 0x15171a, metalness: 1, roughness: 0.45 });
+  const steel = new THREE.MeshStandardMaterial({ color: 0x6b7279, metalness: 0.92, roughness: 0.3 });
+  const steelLight = new THREE.MeshStandardMaterial({ color: 0x8d949c, metalness: 0.95, roughness: 0.22 });
+  const steelDark = new THREE.MeshStandardMaterial({ color: 0x26292d, metalness: 0.9, roughness: 0.45 });
   const black = new THREE.MeshStandardMaterial({ color: 0x030303, metalness: 0, roughness: 0.9 });
   const brass = new THREE.MeshStandardMaterial({ color: 0xc89a3c, metalness: 1, roughness: 0.3 });
   const red = new THREE.MeshStandardMaterial({ color: 0xd01822, emissive: 0x500000, roughness: 0.4 });
