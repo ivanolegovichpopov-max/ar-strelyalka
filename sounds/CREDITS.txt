@@ -3,3 +3,6 @@
 - reload.mp3, cock.mp3: "Revolver reloading_2" by o_ciz — https://freesound.org/people/o_ciz/sounds/475420/
 - empty.mp3: "Weapon, Dryfire" by LilMati (MATRIXXX_) — https://freesound.org/people/MATRIXXX_/sounds/448989/
 Файлы обрезаны и перекодированы в MP3.
+- casings.mp3 (смесь): "Firearm Casing Bounce 1" by DrinkingWindGames — https://freesound.org/people/DrinkingWindGames/sounds/678882/ (CC BY 4.0)
+  и "Bullet Casing On Concrete 2" by CodyGudmundsen (SmartWentCody) — https://freesound.org/people/SmartWentCody/sounds/179005/ (CC BY 4.0)
+3D: three.js (MIT, vendor/three/LICENSE). Модель револьвера собрана в коде.
