@@ -2,6 +2,8 @@
 import * as THREE from "./vendor/three/three.module.js";
 import { RoomEnvironment } from "./vendor/three/RoomEnvironment.js";
 
+const CFG = { x: 0.062, xl: 0.13, y: -0.11, z: -0.25, yaw: 0, pitch: 0, roll: 0, s: 1 };
+
 export function createGun(canvas){
   const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: "high-performance" });
   renderer.setClearColor(0x000000, 0);
@@ -127,10 +129,6 @@ export function createGun(canvas){
   }
   resize(); addEventListener("resize", resize);
 
-  function basePos(){
-    const portrait = H >= W;
-    return portrait ? new THREE.Vector3(0.062, -0.11, -0.25) : new THREE.Vector3(0.13, -0.11, -0.27);
-  }
 
   const ease = t => t < 0 ? 0 : t > 1 ? 1 : t*t*(3 - 2*t);
 
@@ -138,9 +136,12 @@ export function createGun(canvas){
     // точка, куда смотрит ствол: луч через прицел на расстоянии 6 м
     ndc.set((W/2 + aimX) / W * 2 - 1, -((H/2 + aimY) / H * 2 - 1), 0.5).unproject(camera);
     target.copy(ndc).sub(camera.position).normalize().multiplyScalar(6).add(camera.position);
-    const bp = basePos();
-    root.position.set(bp.x + swayX*0.00004, bp.y + swayY*0.00004, bp.z);
+    const c = Object.assign({}, CFG, self.__gunCfg || {});
+    const portrait = H >= W;
+    root.position.set((portrait ? c.x : c.xl) + swayX*0.00004, c.y + swayY*0.00004, c.z);
     root.lookAt(target);
+    root.rotateY(c.yaw); root.rotateX(c.pitch); root.rotateZ(c.roll);
+    root.scale.setScalar(c.s);
 
     // отдача: пружина
     kickV += (-kick * 220 - kickV * 22) * dt; kick += kickV * dt;
