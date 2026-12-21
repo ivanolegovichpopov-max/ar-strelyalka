@@ -135,8 +135,7 @@ export function createWeapons(canvas){
     mag.add(curvedMag([0.072, -0.052], 0.16, 0.034, 0.038, 0.25, 0.022, M.paint, true));
     parts.mag = mag;
     // складной приклад: две тяги
-    [-1, 1].forEach(s => m.add(box(0.003, 0.006, 0.22, M.dark, s*0.016, -0.004, -0.2)));
-    m.add(box(0.036, 0.05, 0.012, M.poly, 0, -0.02, -0.31));
+    [-1, 1].forEach(s => m.add(box(0.003, 0.006, 0.06, M.dark, s*0.016, -0.004, -0.14)));
     // точки
     const muzzle = new THREE.Object3D(); muzzle.position.set(0, 0, 0.39); m.add(muzzle);
     const port = new THREE.Object3D(); port.position.set(0.024, 0.008, 0.075); m.add(port);
@@ -198,7 +197,7 @@ export function createWeapons(canvas){
     mag.add(curvedMag([0.065, -0.042], 0.2, 0.06, 0.064, 0.7, 0.026, M.plum, true));
     parts.mag = mag;
     // приклад (за камерой виден только край)
-    m.add(extrude([[-0.15,0.01],[-0.46,-0.01],[-0.46,-0.12],[-0.36,-0.1],[-0.15,-0.034]], 0.034, 0.004, M.plum));
+    m.add(extrude([[-0.15,0.01],[-0.2,0.006],[-0.2,-0.045],[-0.15,-0.034]], 0.034, 0.004, M.plum));
     const muzzle = new THREE.Object3D(); muzzle.position.set(0, 0, 0.585); m.add(muzzle);
     const port = new THREE.Object3D(); port.position.set(0.02, 0.006, 0.03); m.add(port);
     return { group: m, SH, rearZ: 0.137, muzzle, port, ...parts, rate: 100 };
