@@ -6,8 +6,8 @@ import { RoomEnvironment } from "./vendor/three/RoomEnvironment.js";
 
 // положение «от бедра» в пространстве камеры (метры) и расстояние до глаза при прицеливании
 const CFG = {
-  mp5: { x: 0.15, y: -0.105, z: -0.2, roll: -0.12, eye: 0.13, s: 1 },
-  ak:  { x: 0.15,  y: -0.1, z: -0.24, roll: -0.12, eye: 0.13,  s: 1 },
+  mp5: { x: 0.11, y: -0.085, z: -0.25, roll: -0.16, d: 1.4, eye: 0.13, s: 1 },
+  ak:  { x: 0.11, y: -0.08, z: -0.3, roll: -0.16, d: 1.4, eye: 0.13, s: 1 },
 };
 const FOV = 42, ADS_ZOOM = 1.35;
 
@@ -257,7 +257,7 @@ export function createWeapons(canvas){
     const breathe = Math.sin(t0 * 1.6) * 0.0015;
     const adsPos = ray.clone().multiplyScalar(c.eye);
     root.position.set(lerp(hip.x, adsPos.x, ads), lerp(hip.y + breathe, adsPos.y, ads), lerp(hip.z, adsPos.z, ads));
-    target.copy(ray).multiplyScalar(6);
+    target.copy(ray).multiplyScalar(lerp(c.d || 6, 6, ads));
     root.lookAt(target);  // корень смотрит +Z в точку прицела (из локального пространства камеры)
     root.rotateZ(lerp(c.roll, 0, ads));
     root.scale.setScalar(c.s);
