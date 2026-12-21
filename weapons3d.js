@@ -8,6 +8,7 @@ import { RoomEnvironment } from "./vendor/three/RoomEnvironment.js";
 const CFG = {
   mp5: { x: 0.105, y: -0.078, z: -0.25, roll: -0.17, d: 1.3, eye: 0.13, s: 1 },
   ak:  { x: 0.11, y: -0.08, z: -0.3, roll: -0.16, d: 1.4, eye: 0.16, s: 1 },
+  pistol: { x: 0.1, y: -0.095, z: -0.32, roll: -0.1, d: 1.6, eye: 0.3, s: 1 },
 };
 const FOV = 42, ADS_ZOOM = 1.35;
 
@@ -34,15 +35,18 @@ export function createWeapons(canvas){
   const roughC = roughCanvas();
   const T = (c, rep, color = true) => { const t = new THREE.CanvasTexture(c); if (color) t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep, rep); t.anisotropy = 4; return t; };
   const paintC = paintCanvas(), parkC = parkCanvas(), polyC = polyCanvas();
+  const grainC = grainCanvas();
   const M = {
-    paint:  new THREE.MeshPhysicalMaterial({ map: T(paintC, 14), roughnessMap: T(roughC, 14, false), metalness: 0.55, roughness: 0.9, clearcoat: 0.15, clearcoatRoughness: 0.5 }),
-    poly:   new THREE.MeshPhysicalMaterial({ map: T(polyC, 18), roughnessMap: T(roughC, 18, false), metalness: 0, roughness: 1, color: 0xffffff }),
-    park:   new THREE.MeshPhysicalMaterial({ map: T(parkC, 14), roughnessMap: T(roughC, 14, false), metalness: 0.85, roughness: 0.85, clearcoat: 0.1 }),
+    paint:  new THREE.MeshPhysicalMaterial({ map: T(paintC, 14), roughnessMap: T(roughC, 14, false), bumpMap: T(grainC, 20, false), bumpScale: 0.6, metalness: 0.55, roughness: 0.9, clearcoat: 0.15, clearcoatRoughness: 0.5 }),
+    poly:   new THREE.MeshPhysicalMaterial({ map: T(polyC, 18), roughnessMap: T(roughC, 18, false), bumpMap: T(grainC, 40, false), bumpScale: 1.2, metalness: 0, roughness: 1, color: 0xffffff }),
+    park:   new THREE.MeshPhysicalMaterial({ map: T(parkC, 14), roughnessMap: T(roughC, 14, false), bumpMap: T(grainC, 24, false), bumpScale: 0.8, metalness: 0.85, roughness: 0.85, clearcoat: 0.1 }),
+    stipple:new THREE.MeshPhysicalMaterial({ map: T(polyC, 30), bumpMap: T(grainC, 70, false), bumpScale: 2.5, metalness: 0, roughness: 1 }),
+    white:  new THREE.MeshStandardMaterial({ color: 0xf4f4ee, roughness: 0.5 }),
     steel:  new THREE.MeshStandardMaterial({ color: 0x2c2f34, metalness: 1, roughness: 0.35 }),
     steelL: new THREE.MeshStandardMaterial({ color: 0x5a5f66, metalness: 1, roughness: 0.3 }),
     dark:   new THREE.MeshStandardMaterial({ color: 0x141518, metalness: 0.7, roughness: 0.55 }),
     black:  new THREE.MeshStandardMaterial({ color: 0x020202, metalness: 0, roughness: 0.95 }),
-    wood:   new THREE.MeshPhysicalMaterial({ map: woodTexture(), roughness: 0.6, metalness: 0, clearcoat: 0.5, clearcoatRoughness: 0.35 }),
+    wood:   (() => { const wt = woodTexture(); return new THREE.MeshPhysicalMaterial({ map: wt, bumpMap: wt, bumpScale: 0.5, roughness: 0.55, metalness: 0, clearcoat: 0.55, clearcoatRoughness: 0.3 }); })(),
     plum:   new THREE.MeshPhysicalMaterial({ map: T(bakeliteCanvas(), 10), roughness: 0.5, metalness: 0, clearcoat: 0.4, clearcoatRoughness: 0.3 }),
     brass:  new THREE.MeshStandardMaterial({ color: 0xc8963a, metalness: 1, roughness: 0.28 }),
     tritium:new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0x9cff7a, emissiveIntensity: 0.6, roughness: 0.4 }),
@@ -136,10 +140,19 @@ export function createWeapons(canvas){
     parts.mag = mag;
     // складной приклад: две тяги
     [-1, 1].forEach(s => m.add(box(0.003, 0.006, 0.06, M.dark, s*0.016, -0.004, -0.14)));
+    // детали: шпильки, кольцо цевья, торец трубки, защёлка магазина, антабки, сварные швы
+    [[-0.075,-0.038],[0.02,-0.038]].forEach(([z,y]) => m.add(mesh(alongX(new THREE.CylinderGeometry(0.003, 0.003, 0.033, 14)), M.steelL, 0, y, z)));
+    m.add(cylZ(0.0125, 0.0125, 0.004, M.dark, 0, 0.018, 0.329));
+    m.add(ringZ(0.0225, 0.0195, 0.006, M.dark, 0, 0.006, 0.162));
+    const pad = box(0.028, 0.004, 0.01, M.dark, 0, -0.049, 0.047); pad.rotation.x = 0.3; m.add(pad);
+    m.add(mesh(alongX(new THREE.CylinderGeometry(0.0035, 0.0035, 0.036, 12)), M.dark, 0, -0.03, 0.1));
+    const loop = mesh(new THREE.TorusGeometry(0.008, 0.0015, 8, 20), M.steelL, -0.022, 0.004, -0.095); loop.rotation.y = Math.PI/2; m.add(loop);
+    [-1, 1].forEach(s => { m.add(box(0.0008, 0.0015, 0.26, M.steelL, s*0.0205, 0.0185, 0.025)); m.add(box(0.0006, 0.022, 0.0015, M.black, s*0.0175, -0.016, -0.03)); });
+    for (let i = 0; i < 9; i++) m.add(box(0.0182, 0.0006, 0.0018, M.black, 0, 0.0305, 0.19 + i*0.012));   // насечка на трубке
     // точки
     const muzzle = new THREE.Object3D(); muzzle.position.set(0, 0, 0.39); m.add(muzzle);
     const port = new THREE.Object3D(); port.position.set(0.024, 0.008, 0.075); m.add(port);
-    return { group: m, SH, rearZ: -0.07, muzzle, port, ...parts, rate: 75 };
+    return { group: m, SH, rearZ: -0.07, muzzle, port, ...parts, rate: 75, h0: 0.28, ht: 0, pt: 0.05 };
   }
 
   // ---------- АК-74 ----------
@@ -199,19 +212,60 @@ export function createWeapons(canvas){
     parts.mag = mag;
     // приклад (за камерой виден только край)
     m.add(extrude([[-0.15,0.01],[-0.2,0.006],[-0.2,-0.045],[-0.15,-0.034]], 0.034, 0.004, M.plum));
+    // детали: выштамповка над магазином, отверстия газовой трубки, антабка, риски прицела, переводчик
+    [-1, 1].forEach(s => { const d = mesh(new THREE.SphereGeometry(0.006, 16, 10, 0, Math.PI*2, 0, Math.PI/2), M.park, s*0.0158, -0.022, 0.06); d.rotation.z = -s*Math.PI/2; d.scale.set(1, 0.35, 1.8); m.add(d); });
+    for (let i = 0; i < 3; i++) [-1, 1].forEach(s => m.add(mesh(alongX(new THREE.CylinderGeometry(0.0018, 0.0018, 0.002, 10)), M.black, s*0.0145, 0.024, 0.215 + i*0.008)));
+    m.add(box(0.03, 0.006, 0.012, M.park, 0, 0.021, 0.208));   // хомут газовой трубки
+    const sw = mesh(new THREE.TorusGeometry(0.006, 0.0014, 8, 18), M.steelL, -0.011, 0.012, 0.505); sw.rotation.y = Math.PI/2; m.add(sw);
+    for (let i = 0; i < 9; i++) m.add(box(0.0012, 0.0004, 0.0012, M.white, 0.0062, 0.0232, 0.143 + i*0.0055));
+    for (let i = 0; i < 3; i++) m.add(box(0.0006, 0.006, 0.0015, M.black, 0.0179, -0.012, -0.075 + i*0.012));
+    // нижнее цевьё: выемки под пальцы
+    [-1, 1].forEach(s => m.add(box(0.0015, 0.004, 0.11, M.black, s*0.0245, -0.018, 0.285)));
+    // дульный тормоз АК-74: косой срез и окна
+    m.add(box(0.004, 0.006, 0.012, M.black, 0, -0.0095, 0.535));
+    const cut = box(0.026, 0.01, 0.016, M.park, 0, 0.007, 0.578); cut.rotation.x = 0.6; m.add(cut);
     const muzzle = new THREE.Object3D(); muzzle.position.set(0, 0, 0.585); m.add(muzzle);
     const port = new THREE.Object3D(); port.position.set(0.02, 0.006, 0.03); m.add(port);
-    return { group: m, SH, rearZ: 0.137, muzzle, port, ...parts, rate: 100 };
+    return { group: m, SH, rearZ: 0.137, muzzle, port, ...parts, rate: 100, h0: 0.07, ht: 0.03, pt: 0.08 };
   }
 
-  const guns = { mp5: buildMP5(), ak: buildAK() };
+  // ---------- пистолет (полимерная рамка, стальной затвор) ----------
+  function buildPistol(){
+    const SH = 0.036;
+    const m = new THREE.Group();
+    const slide = new THREE.Group(); m.add(slide);
+    slide.add(extrude([[-0.088,0.003],[0.092,0.003],[0.095,0.008],[0.095,0.026],[0.09,0.03],[-0.084,0.03],[-0.088,0.026]], 0.024, 0.0018, M.park));
+    for (let i = 0; i < 7; i++) [-1, 1].forEach(s => slide.add(box(0.0008, 0.02, 0.0016, M.black, s*0.0128, 0.016, -0.08 + i*0.004)));   // насечка затвора
+    slide.add(box(0.002, 0.011, 0.034, M.black, 0.0125, 0.022, 0.02));          // окно выброса
+    slide.add(box(0.014, 0.006, 0.03, M.steelL, 0.003, 0.026, 0.02));           // казённик ствола в окне
+    slide.add(cylZ(0.0045, 0.0045, 0.004, M.black, 0, 0.012, 0.0965));          // канал ствола
+    // прицелы с белыми точками
+    [-1, 1].forEach(s => { slide.add(box(0.005, 0.007, 0.005, M.dark, s*0.0048, SH - 0.003, -0.078)); slide.add(box(0.0016, 0.0016, 0.0006, M.white, s*0.0048, SH - 0.0045, -0.0805)); });
+    slide.add(box(0.003, 0.008, 0.004, M.dark, 0, SH - 0.004, 0.086));
+    const dot = mesh(new THREE.CircleGeometry(0.0009, 12), M.white, 0, SH - 0.0035, 0.0838); dot.rotation.y = Math.PI; slide.add(dot);
+    // рамка, планка, скоба, рукоять
+    m.add(extrude([[-0.084,0.004],[0.09,0.004],[0.09,-0.012],[0.04,-0.018],[-0.084,-0.016]], 0.022, 0.0015, M.poly));
+    [-1, 1].forEach(s => m.add(box(0.0015, 0.003, 0.03, M.black, s*0.0115, -0.008, 0.07)));
+    m.add(extrude([[0.035,-0.016],[0.045,-0.016],[0.05,-0.04],[0.002,-0.046],[-0.004,-0.04],[-0.004,-0.03],[0.0,-0.03],[0.004,-0.039],[0.042,-0.036],[0.038,-0.018]], 0.012, 0.001, M.poly));
+    const trig = box(0.005, 0.016, 0.004, M.dark, 0, -0.027, 0.016); trig.rotation.x = 0.3; m.add(trig);
+    m.add(extrude([[-0.005,-0.014],[-0.07,-0.012],[-0.1,-0.112],[-0.092,-0.12],[-0.056,-0.118],[-0.04,-0.1],[-0.022,-0.05],[-0.004,-0.04]], 0.028, 0.004, M.stipple));
+    m.add(box(0.008, 0.003, 0.007, M.dark, 0.012, -0.022, -0.005));             // кнопка магазина
+    const mag = new THREE.Group(); m.add(mag);
+    const plate = box(0.03, 0.007, 0.036, M.poly, 0, -0.122, -0.076); plate.rotation.x = -0.32; mag.add(plate);
+    const muzzle = new THREE.Object3D(); muzzle.position.set(0, 0.012, 0.098); m.add(muzzle);
+    const port = new THREE.Object3D(); port.position.set(0.015, 0.022, 0.02); m.add(port);
+    return { group: m, SH, rearZ: -0.078, muzzle, port, mag, handle: slide, rate: 0, h0: 0, ht: 0.026, pt: 0.025 };
+  }
+
+  const guns = { mp5: buildMP5(), ak: buildAK(), pistol: buildPistol() };
 
   // иерархия: корень (стоит у прицела/бедра и смотрит в точку прицела) -> отдача -> модель
   const root = new THREE.Group(); camera.add(root);
   const kickG = new THREE.Group(); root.add(kickG);
   const holder = new THREE.Group(); kickG.add(holder);
   for (const k in guns) { const g = guns[k]; g.group.position.set(0, -g.SH, -g.rearZ); g.group.visible = false; holder.add(g.group); }
-  let cur = "mp5", next = null; guns[cur].group.visible = true;
+  let cur = "mp5", next = null;
+  const setInitial = k => { guns[cur].group.visible = false; cur = k; next = null; guns[cur].group.visible = true; attachFlash && attachFlash(); }; guns[cur].group.visible = true;
 
   // вспышка
   const flashTex = flashTexture(), starTex = starTexture();
@@ -273,7 +327,7 @@ export function createWeapons(canvas){
 
     // рукоятка затвора ходит при выстреле
     handleT = Math.min(1, handleT + dt / 0.06);
-    if (g.handle) g.handle.position.z = (cur === "mp5" ? 0.28 : 0.07) - Math.sin(handleT * Math.PI) * 0.03 * (cur === "ak" ? 1 : 0);
+    if (g.handle) g.handle.position.z = g.h0 - Math.sin(handleT * Math.PI) * g.ht;
 
     // перезарядка: наклон, магазин вниз, новый вверх, затвор
     let roll = 0, tilt = 0, drop = 0, magY = 0, magVis = true, pull = 0;
@@ -288,7 +342,7 @@ export function createWeapons(canvas){
       if (t >= 1) reloadT = -1;
     }
     if (g.mag) { g.mag.position.y = magY; g.mag.visible = magVis; }
-    if (g.handle && pull) g.handle.position.z = (cur === "mp5" ? 0.28 : 0.07) - pull * (cur === "ak" ? 0.08 : 0.05);
+    if (g.handle && pull) g.handle.position.z = g.h0 - pull * g.pt;
 
     // смена оружия: опускаем, меняем модель, поднимаем
     let sw = 0;
@@ -321,7 +375,7 @@ export function createWeapons(canvas){
   }
 
   function fire(strength = 1){
-    kickZV += 7 * strength; kickRV += (cur === "ak" ? 7 : 5) * strength;
+    kickZV += 7 * strength; kickRV += (cur === "ak" ? 7 : cur === "pistol" ? 10 : 5) * strength;
     kickYaw += (Math.random() - 0.5) * 0.02 * strength;
     flashT = 0.045; handleT = 0;
     const s = 0.06 + Math.random() * 0.05; fA.scale.set(s, s, 1); fA.material.rotation = Math.random() * Math.PI;
@@ -339,7 +393,7 @@ export function createWeapons(canvas){
     guns[cur].muzzle.getWorldPosition(tmp); tmp.project(camera);
     return { x: (tmp.x + 1) / 2 * W, y: (1 - tmp.y) / 2 * H };
   }
-  return { update, fire, reload, switchTo, muzzleScreen, get current(){ return next || cur; }, zoom: () => lerp(1, ADS_ZOOM, ads) };
+  return { update, fire, reload, switchTo, setInitial, muzzleScreen, get current(){ return next || cur; }, zoom: () => lerp(1, ADS_ZOOM, ads) };
 }
 
 // ---------- текстуры ----------
@@ -402,6 +456,14 @@ function woodTexture(){
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(8, 8);
   return t;
+}
+// мелкое зерно для рельефа поверхности
+function grainCanvas(){
+  const c = document.createElement("canvas"); c.width = c.height = 256; const g = c.getContext("2d");
+  const im = g.createImageData(256, 256);
+  for (let i = 0; i < im.data.length; i += 4) { const v = 110 + Math.random() * 40 | 0; im.data[i] = im.data[i+1] = im.data[i+2] = v; im.data[i+3] = 255; }
+  g.putImageData(im, 0, 0);
+  return c;
 }
 function roughCanvas(){
   const c = document.createElement("canvas"); c.width = c.height = 256; const g = c.getContext("2d");

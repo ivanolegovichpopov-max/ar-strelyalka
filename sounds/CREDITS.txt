@@ -14,3 +14,5 @@
 3D: three.js (MIT, vendor/three/LICENSE). Модели оружия собраны в коде.
 Связь в комнате: PeerJS (MIT, vendor/peerjs/LICENSE), открытый сервер знакомства 0.peerjs.com.
 Шрифты: Oswald и Old Standard TT (SIL Open Font License), fonts/.
+- pistol.mp3: "Glock 19X" by areniporgen — https://freesound.org/s/828786/ (CC0)
+- slide.mp3: "SIG Sauer P226 slide release" by areniporgen — https://freesound.org/s/711555/ (CC0)
