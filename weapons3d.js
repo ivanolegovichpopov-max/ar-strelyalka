@@ -9,7 +9,7 @@ const CFG = {
   mp5: { x: 0.15, y: -0.105, z: -0.2, roll: -0.12, eye: 0.13, s: 1 },
   ak:  { x: 0.15,  y: -0.1, z: -0.24, roll: -0.12, eye: 0.13,  s: 1 },
 };
-const FOV = 50, ADS_ZOOM = 1.35;
+const FOV = 42, ADS_ZOOM = 1.35;
 
 export function createWeapons(canvas){
   const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: "high-performance" });
@@ -249,7 +249,7 @@ export function createWeapons(canvas){
     t0 += dt;
     // прицеливание: приближение камеры и плавный переход
     ads = st.ads;
-    camera.fov = FOV / lerp(1, ADS_ZOOM, ads); camera.updateProjectionMatrix();
+    camera.fov = ((self.__gunCfg || {}).fov || FOV) / lerp(1, ADS_ZOOM, ads); camera.updateProjectionMatrix();
     const g = guns[cur], c = Object.assign({}, CFG[cur], (self.__gunCfg || {})[cur] || {});
     rayDir(W/2 + st.aimX, H/2 + st.aimY, ray);
     // от бедра: справа снизу, ствол смотрит в точку прицела на 6 м
