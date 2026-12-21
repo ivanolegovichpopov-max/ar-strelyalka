@@ -71,11 +71,11 @@
   #btnReload{top:calc(50% + 12px)}
 
   /* оружие и патроны справа внизу */
-  #weapon{position:fixed;right:calc(14px + var(--sr));bottom:calc(env(safe-area-inset-bottom) + 10px);z-index:6;min-width:190px;padding:8px 14px 8px 18px;text-align:right;font-family:inherit;color:var(--w);border:0;
-    background:linear-gradient(270deg,rgba(8,10,8,.72),rgba(8,10,8,.25));border-right:3px solid var(--y);touch-action:none}
+  #weapon{position:fixed;right:calc(12px + var(--sr));top:calc(env(safe-area-inset-top) + 8px);z-index:6;min-width:170px;padding:6px 12px 7px 16px;text-align:right;font-family:inherit;color:var(--w);border:0;
+    background:linear-gradient(270deg,rgba(8,10,8,.68),rgba(8,10,8,.2));border-right:3px solid var(--y);touch-action:none}
   #weapon .name{font-size:16px;letter-spacing:2px;color:var(--g);text-transform:uppercase}
   #weapon .ammo{display:flex;align-items:flex-end;justify-content:flex-end;gap:10px;margin:1px 0 3px}
-  #weapon .ammo b{font-size:40px;line-height:1;font-weight:700;font-variant-numeric:tabular-nums}
+  #weapon .ammo b{font-size:34px;line-height:1;font-weight:700;font-variant-numeric:tabular-nums}
   #weapon .ammo b.low{color:var(--r)}
   #bullets{display:flex;gap:2px;height:18px;align-items:flex-end;margin-bottom:5px}
   #bullets i{display:block;width:3px;height:14px;background:var(--w);opacity:.9}
@@ -175,7 +175,7 @@
 
 <script type="module">
 import { FilesetResolver, PoseLandmarker } from "./vendor/vision_bundle.mjs";
-import { createWeapons } from "./weapons3d.js";
+import { createWeapons } from "./weapons3d.js?v=10";
 
 const $ = id => document.getElementById(id);
 const video = $("video"), statusEl = $("status"), startBtn = $("startBtn"), stage = $("stage");
