@@ -7,7 +7,7 @@ import { RoomEnvironment } from "./vendor/three/RoomEnvironment.js";
 // положение «от бедра» в пространстве камеры (метры) и расстояние до глаза при прицеливании
 const CFG = {
   mp5: { x: 0.15, y: -0.105, z: -0.2, roll: -0.12, eye: 0.13, s: 1 },
-  ak:  { x: 0.09,  y: -0.088, z: -0.15, roll: -0.1, eye: 0.11,  s: 1 },
+  ak:  { x: 0.15,  y: -0.1, z: -0.24, roll: -0.12, eye: 0.13,  s: 1 },
 };
 const FOV = 50, ADS_ZOOM = 1.35;
 
@@ -164,11 +164,11 @@ export function createWeapons(canvas){
     const safety = extrude([[-0.09,-0.004],[0.08,-0.002],[0.08,-0.012],[-0.06,-0.016],[-0.09,-0.014]], 0.002, 0.0005, M.steelL);
     safety.position.x = 0.0175; m.add(safety);
     // колодка целика с прицельной планкой и прорезью
-    m.add(box(0.026, 0.034, 0.07, M.park, 0, 0.012, 0.165));
-    m.add(box(0.014, 0.004, 0.06, M.park, 0, 0.031, 0.165));
-    m.add(box(0.004, 0.003, 0.004, M.steelL, 0.0075, 0.031, 0.18));   // хомутик
-    [-1, 1].forEach(s => m.add(box(0.006, 0.006, 0.004, M.park, s*0.0052, SH - 0.004, 0.137)));
-    m.add(box(0.016, 0.009, 0.004, M.park, 0, SH - 0.0115, 0.137));
+    m.add(box(0.026, 0.03, 0.07, M.park, 0, 0.004, 0.165));
+    m.add(box(0.012, 0.004, 0.06, M.park, 0, 0.021, 0.168));
+    m.add(box(0.004, 0.003, 0.004, M.steelL, 0.0065, 0.024, 0.18));   // хомутик
+    [-1, 1].forEach(s => m.add(box(0.005, 0.006, 0.003, M.dark, s*0.0052, SH - 0.002, 0.137)));
+    m.add(box(0.015, 0.016, 0.003, M.dark, 0, SH - 0.013, 0.137));
     // газовая трубка и деревянные накладки
     m.add(extrude([[0.2,0.012],[0.36,0.012],[0.365,0.02],[0.358,0.034],[0.212,0.034],[0.2,0.026]], 0.028, 0.003, M.wood));
     m.add(extrude([[0.2,0.01],[0.365,0.01],[0.37,0.0],[0.365,-0.028],[0.35,-0.036],[0.215,-0.036],[0.2,-0.028]], 0.044, 0.005, M.wood));
@@ -386,7 +386,7 @@ function woodTexture(){
   const c = document.createElement("canvas"); c.width = c.height = 512;
   const g = c.getContext("2d");
   const grd = g.createLinearGradient(0, 0, 512, 512);
-  grd.addColorStop(0, "#7a3a18"); grd.addColorStop(0.5, "#5a2a10"); grd.addColorStop(1, "#6d3314");
+  grd.addColorStop(0, "#5c2a12"); grd.addColorStop(0.5, "#45200c"); grd.addColorStop(1, "#52250f");
   g.fillStyle = grd; g.fillRect(0, 0, 512, 512);
   for (let i = 0; i < 110; i++) {
     g.strokeStyle = `rgba(${25+Math.random()*30|0},${8+Math.random()*10|0},0,${0.15+Math.random()*0.25})`;
