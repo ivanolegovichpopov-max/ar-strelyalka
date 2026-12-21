@@ -288,31 +288,31 @@ function drawVeins(){
   const m = Math.min(w, h);
   // красная кайма по краям
   const rg = g.createRadialGradient(w/2, h/2, m * 0.32, w/2, h/2, Math.hypot(w, h) * 0.56);
-  rg.addColorStop(0, "rgba(120,0,0,0)"); rg.addColorStop(0.6, "rgba(150,8,6,.45)"); rg.addColorStop(1, "rgba(90,0,0,.92)");
+  rg.addColorStop(0, "rgba(120,0,0,0)"); rg.addColorStop(0.55, "rgba(140,6,4,.3)"); rg.addColorStop(0.85, "rgba(120,2,2,.7)"); rg.addColorStop(1, "rgba(70,0,0,.95)");
   g.fillStyle = rg; g.fillRect(0, 0, w, h);
-  // вены растут от краёв к центру и ветвятся
+  // вены: тонкие тёмные прожилки у краёв, ветвятся и сходят на нет к центру
+  g.filter = "blur(0.7px)";
   const vein = (x, y, a, len, wd, depth) => {
     let px = x, py = y;
     g.lineCap = "round";
-    const steps = Math.max(3, len / 7 | 0);
+    const steps = Math.max(3, len / 6 | 0);
     for (let i = 0; i < steps; i++) {
-      a += (Math.random() - 0.5) * 0.7;
-      const nx = px + Math.cos(a) * len / steps, ny = py + Math.sin(a) * len / steps, lw = Math.max(0.5, wd * (1 - i / steps * 0.7));
-      g.strokeStyle = `rgba(60,0,0,${0.55 + Math.random() * 0.3})`; g.lineWidth = lw + 1.6;
+      a += (Math.random() - 0.5) * 0.6;
+      const nx = px + Math.cos(a) * len / steps, ny = py + Math.sin(a) * len / steps, f = 1 - i / steps, lw = Math.max(0.4, wd * (0.25 + 0.75 * f));
+      g.strokeStyle = `rgba(${70 + Math.random() * 40 | 0},0,0,${0.35 + 0.5 * f})`; g.lineWidth = lw;
       g.beginPath(); g.moveTo(px, py); g.lineTo(nx, ny); g.stroke();
-      g.strokeStyle = `rgba(170,12,10,${0.6 + Math.random() * 0.3})`; g.lineWidth = lw;
-      g.beginPath(); g.moveTo(px, py); g.lineTo(nx, ny); g.stroke();
-      if (depth < 3 && Math.random() < 0.22) vein(nx, ny, a + (Math.random() < .5 ? -1 : 1) * (0.5 + Math.random() * 0.6), len * (0.35 + Math.random() * 0.3), lw * 0.7, depth + 1);
+      if (depth < 2 && Math.random() < 0.14) vein(nx, ny, a + (Math.random() < .5 ? -1 : 1) * (0.5 + Math.random() * 0.5), len * (0.3 + Math.random() * 0.3), lw * 0.7, depth + 1);
       px = nx; py = ny;
     }
   };
-  const perim = 2 * (w + h), n = 70;
+  const perim = 2 * (w + h), n = 46;
   for (let i = 0; i < n; i++) {
     let d = Math.random() * perim, x, y;
     if (d < w) { x = d; y = 0; } else if ((d -= w) < h) { x = w; y = d; } else if ((d -= h) < w) { x = w - d; y = h; } else { x = 0; y = h - (d - w); }
-    const a = Math.atan2(h/2 - y, w/2 - x) + (Math.random() - 0.5) * 0.9;
-    vein(x, y, a, m * (0.12 + Math.random() * 0.2), 2 + Math.random() * 3.5, 0);
+    const a = Math.atan2(h/2 - y, w/2 - x) + (Math.random() - 0.5) * 1.1;
+    vein(x, y, a, m * (0.07 + Math.random() * 0.12), 1.2 + Math.random() * 1.8, 0);
   }
+  g.filter = "none";
 }
 function setHurt(level){ hurt.className = level ? "l" + Math.min(3, level) : ""; }
 
