@@ -7,215 +7,204 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>AR-стрелялка</title>
 <style>
-  /* Стиль «Дикий Запад»: пергамент, латунь, тёмная кожа, шрифт старых афиш Old Standard TT */
-  @font-face{font-family:"Old Standard";font-weight:400;font-display:swap;src:url(fonts/old-standard-tt-cyrillic-400-normal.woff2) format("woff2");unicode-range:U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
-  @font-face{font-family:"Old Standard";font-weight:400;font-display:swap;src:url(fonts/old-standard-tt-latin-400-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+2000-206F}
-  @font-face{font-family:"Old Standard";font-weight:700;font-display:swap;src:url(fonts/old-standard-tt-cyrillic-700-normal.woff2) format("woff2");unicode-range:U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
-  @font-face{font-family:"Old Standard";font-weight:700;font-display:swap;src:url(fonts/old-standard-tt-latin-700-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+2000-206F}
-  :root{--paper:#efdfb8;--paper2:#d9bf86;--ink:#2a1808;--brass:#c9973a;--brass2:#f3d389;--leather:rgba(36,20,10,.78);--blood:#c4261a;--gold:#f2c14e;--cream:#f6e8c8}
+  /* Стиль военного шутера: узкий рубленый шрифт Oswald, белый текст, тёмные полупрозрачные плашки, жёлтые акценты */
+  @font-face{font-family:"Oswald";font-weight:500;font-display:swap;src:url(fonts/oswald-cyrillic-500-normal.woff2) format("woff2");unicode-range:U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+  @font-face{font-family:"Oswald";font-weight:500;font-display:swap;src:url(fonts/oswald-latin-500-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+2000-206F,U+2212}
+  @font-face{font-family:"Oswald";font-weight:700;font-display:swap;src:url(fonts/oswald-cyrillic-700-normal.woff2) format("woff2");unicode-range:U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+  @font-face{font-family:"Oswald";font-weight:700;font-display:swap;src:url(fonts/oswald-latin-700-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+2000-206F,U+2212}
+  :root{--y:#f2c94c;--r:#e2382b;--w:#f2f2ee;--g:#a9b0a4;--panel:linear-gradient(90deg,rgba(8,10,8,.72),rgba(8,10,8,.35));--sl:env(safe-area-inset-left);--sr:env(safe-area-inset-right)}
   *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-  html,body{height:100%;background:#000;color:var(--cream);font-family:"Old Standard",Georgia,"Times New Roman",serif;overflow:hidden;overscroll-behavior:none;touch-action:manipulation}
+  html,body{height:100%;background:#000;color:var(--w);font-family:"Oswald","Arial Narrow",Arial,sans-serif;overflow:hidden;overscroll-behavior:none;touch-action:none}
   #stage{position:fixed;inset:0;will-change:transform}
-  #video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000;transform:scale(1.04)}
+  #video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000;transform:scale(1.04);transform-origin:50% 50%}
 
-  /* стартовый экран: афиша на старой бумаге */
-  .screen{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:24px;background:
-    radial-gradient(ellipse at 50% 40%,rgba(0,0,0,0) 40%,rgba(30,14,4,.55) 100%),
-    repeating-linear-gradient(90deg,rgba(80,45,15,.06) 0 2px,rgba(0,0,0,0) 2px 7px),
-    #3a2412}
-  .poster{width:min(86vw,360px);padding:34px 22px 28px;text-align:center;color:var(--ink);background:
-    radial-gradient(ellipse at 30% 20%,rgba(255,255,255,.35),rgba(255,255,255,0) 55%),
-    radial-gradient(ellipse at 80% 90%,rgba(120,70,20,.28),rgba(0,0,0,0) 60%),
-    linear-gradient(170deg,var(--paper),var(--paper2));box-shadow:0 18px 40px rgba(0,0,0,.6),inset 0 0 50px rgba(110,60,15,.45);clip-path:polygon(1% 2%,98% 0,100% 97%,3% 100%)}
-  .poster .rule{height:0;border-top:2px solid var(--ink);border-bottom:1px solid var(--ink);padding-top:3px;margin:12px 18px}
-  .poster .top{font-size:15px;letter-spacing:6px;text-transform:uppercase}
-  .poster h1{font-size:clamp(30px,10.5vw,44px);font-weight:700;line-height:1;margin:6px 0;white-space:nowrap}
-  .poster .star{font-size:22px;margin:6px 0 16px}
-  .btn{font-family:inherit;border:2px solid #5a3b10;border-radius:6px;padding:14px 30px;font-size:22px;font-weight:700;letter-spacing:1px;color:#2a1808;
-    background:linear-gradient(180deg,var(--brass2),var(--brass) 55%,#8c6420);box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 4px 0 #5a3b10,0 8px 16px rgba(0,0,0,.35);min-width:220px}
-  .btn:active{transform:translateY(3px);box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 1px 0 #5a3b10}
-  .btn:disabled{opacity:.6}
-  #status{font-size:16px;font-style:italic;color:#4a2e12;min-height:22px;margin-top:16px;line-height:1.35}
+  /* меню */
+  .screen{position:fixed;inset:0;display:flex;align-items:center;justify-content:flex-start;padding:24px calc(24px + var(--sl));z-index:20;background:
+    linear-gradient(90deg,rgba(0,0,0,.92) 0%,rgba(0,0,0,.7) 45%,rgba(0,0,0,.35) 100%),
+    repeating-linear-gradient(0deg,rgba(255,255,255,.025) 0 1px,rgba(0,0,0,0) 1px 3px),
+    radial-gradient(ellipse at 75% 40%,#3c4a3a 0%,#1a2019 45%,#070907 100%)}
+  .menu{width:min(92vw,420px)}
+  .menu .tag{font-size:13px;letter-spacing:4px;color:var(--y);text-transform:uppercase}
+  .menu h1{font-size:clamp(36px,9vw,58px);font-weight:700;line-height:1;letter-spacing:1px;text-transform:uppercase;margin:4px 0 2px;white-space:nowrap;text-shadow:0 2px 18px rgba(0,0,0,.6)}
+  .menu .sub{font-size:15px;color:var(--g);letter-spacing:1px;margin-bottom:22px}
+  .mbtn{display:block;width:100%;text-align:left;font-family:inherit;font-weight:500;font-size:22px;letter-spacing:2px;text-transform:uppercase;color:var(--w);
+    padding:12px 16px;border:0;border-left:3px solid var(--y);background:linear-gradient(90deg,rgba(242,201,76,.22),rgba(242,201,76,0) 85%)}
+  .mbtn:active{background:linear-gradient(90deg,rgba(242,201,76,.45),rgba(242,201,76,0) 85%)}
+  .mbtn:disabled{opacity:.5}
+  #status{font-size:15px;color:var(--g);min-height:22px;margin-top:14px;line-height:1.35}
+
+  /* просьба повернуть телефон */
+  #rotate{position:fixed;inset:0;z-index:30;display:none;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:#070907;text-align:center;padding:30px}
+  #rotate svg{width:92px;height:92px;animation:rot 2s ease-in-out infinite}
+  #rotate div{font-size:22px;letter-spacing:1px;text-transform:uppercase}
+  @keyframes rot{0%,20%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}
+  @media (orientation:portrait){ body.playing #rotate{display:flex} }
 
   #game{position:fixed;inset:0;display:none;touch-action:none}
-  #smoke{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
-  #glow{position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(circle at var(--gx,80%) var(--gy,75%),rgba(255,190,90,.55) 0%,rgba(255,120,30,.18) 30%,rgba(0,0,0,0) 60%)}
-  #glow.show{animation:gl .18s ease-out}
-  @keyframes gl{0%{opacity:1}100%{opacity:0}}
-
-  /* счётчики: латунные таблички на тёмной коже */
-  #hud{position:fixed;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top) + 10px) 10px 0;display:grid;grid-template-columns:1fr 1fr;gap:6px;pointer-events:none}
-  #hud span{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:5px 10px 4px;font-size:15px;color:var(--cream);background:var(--leather);border:1px solid var(--brass);border-radius:4px;box-shadow:inset 0 0 0 2px rgba(0,0,0,.35),0 2px 6px rgba(0,0,0,.5)}
-  #hud b{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}
-  #hud .head b{color:var(--gold)}
-  #hud .body b{color:#ff6b52}
-  #hud .dmg b{color:var(--cream)}
-  #hud .miss b{color:#c8b8a0}
-
-  .dnum{position:fixed;font-size:40px;font-weight:700;pointer-events:none;z-index:3;-webkit-text-stroke:1.5px #2a1004;paint-order:stroke fill;text-shadow:0 3px 8px rgba(0,0,0,.8);animation:dn .9s ease-out forwards}
-  @keyframes dn{0%{opacity:1;transform:translate(-50%,-50%) scale(1.6)}20%{transform:translate(-50%,-70%) scale(1)}100%{opacity:0;transform:translate(-50%,-170%) scale(.9)}}
-
-  /* прицел */
-  #aim{position:fixed;left:50%;top:50%;width:0;height:0;pointer-events:none;will-change:transform}
-  #cross{position:absolute;left:-34px;top:-34px;width:68px;height:68px;transition:transform .08s;filter:drop-shadow(0 0 2px rgba(0,0,0,.9))}
-  #cross circle,#cross line{stroke:var(--cream);transition:stroke .1s}
-  #cross .dot{fill:var(--cream)}
-  #cross.on circle,#cross.on line{stroke:var(--blood)}
-  #cross.on .dot{fill:var(--blood)}
-  #cross.kick{transform:scale(1.4)}
-  #hitmark{position:absolute;left:-45px;top:-45px;width:90px;height:90px;opacity:0}
-  #hitmark line{stroke:var(--blood);stroke-width:6;stroke-linecap:round}
-  #hitmark.gold line{stroke:var(--gold)}
-  #hitmark.show{animation:hm .45s ease-out}
-  @keyframes hm{0%{opacity:1;transform:scale(.6)}30%{opacity:1;transform:scale(1.1)}100%{opacity:0;transform:scale(1.25)}}
-
-  #label{position:fixed;left:0;right:0;top:calc(50% + 60px);text-align:center;font-size:30px;font-weight:700;letter-spacing:1px;pointer-events:none;opacity:0;-webkit-text-stroke:1px #2a1004;paint-order:stroke fill;text-shadow:0 2px 8px rgba(0,0,0,.85)}
-  #label.show{animation:lb .8s ease-out}
-  @keyframes lb{0%{opacity:1;transform:translateY(0) scale(1.15)}15%{transform:scale(1)}70%{opacity:1}100%{opacity:0;transform:translateY(-14px)}}
-  #vignette{position:fixed;inset:0;pointer-events:none;opacity:0;box-shadow:inset 0 0 120px 40px rgba(170,20,10,.75)}
-  #vignette.show{animation:vg .35s ease-out}
-  @keyframes vg{0%{opacity:1}100%{opacity:0}}
-
+  #smoke{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
   #gl3d{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
-  #smoke{z-index:0}
-  #glow,#vignette{z-index:2}
-  #hud,#aim,#label,#ammo,#reloadTxt{z-index:3}
+  #glow{position:fixed;inset:0;pointer-events:none;opacity:0;z-index:2;background:radial-gradient(circle at var(--gx,80%) var(--gy,75%),rgba(255,190,90,.35) 0%,rgba(255,120,30,.1) 30%,rgba(0,0,0,0) 60%)}
+  #glow.show{animation:fade .1s ease-out}
+  @keyframes fade{0%{opacity:1}100%{opacity:0}}
 
-  /* барабан с патронами */
-  #ammo{position:fixed;left:14px;bottom:calc(env(safe-area-inset-bottom) + 18px);width:84px;height:84px;pointer-events:none;filter:drop-shadow(0 3px 6px rgba(0,0,0,.8))}
-  #ammoRing{transition:transform .25s cubic-bezier(.3,1.6,.5,1);transform-origin:42px 42px;transform-box:view-box}
-  #ammo .round{transition:opacity .12s}
-  #reloadTxt{position:fixed;left:106px;bottom:calc(env(safe-area-inset-bottom) + 44px);padding:5px 10px 4px;font-size:17px;font-weight:700;color:var(--gold);background:var(--leather);border:1px solid var(--brass);border-radius:4px;pointer-events:none;opacity:0;transition:opacity .15s}
-  #reloadTxt.on{opacity:1}
+  /* красный экран с венами */
+  #hurt{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:2;opacity:0;transition:opacity .35s}
+  #hurt.l1{opacity:.55;animation:beat 1.1s ease-in-out infinite}
+  #hurt.l2{opacity:.8;animation:beat .85s ease-in-out infinite}
+  #hurt.l3{opacity:1;animation:beat .6s ease-in-out infinite}
+  @keyframes beat{0%,100%{filter:brightness(1)}15%{filter:brightness(1.5)}30%{filter:brightness(1.05)}45%{filter:brightness(1.3)}}
+
+  /* верхняя строка: счёт */
+  #stats{position:fixed;top:calc(env(safe-area-inset-top) + 8px);left:calc(12px + var(--sl));display:flex;gap:2px;z-index:5;pointer-events:none}
+  #stats span{display:flex;flex-direction:column;align-items:flex-start;padding:3px 12px 4px 8px;background:var(--panel);border-left:2px solid rgba(255,255,255,.35);font-size:11px;letter-spacing:1.5px;color:var(--g);text-transform:uppercase;line-height:1.15}
+  #stats b{font-size:20px;font-weight:700;color:var(--w);letter-spacing:.5px;font-variant-numeric:tabular-nums}
+  #stats .head{border-left-color:var(--y)} #stats .head b{color:var(--y)}
+  #stats span.bump b{animation:bump .3s ease-out}
+  @keyframes bump{0%{transform:scale(1)}40%{transform:scale(1.25)}100%{transform:scale(1)}}
+
+  /* кнопки слева */
+  .side{position:fixed;left:calc(14px + var(--sl));z-index:6;width:86px;height:86px;border-radius:50%;border:2px solid rgba(255,255,255,.55);background:radial-gradient(circle,rgba(10,12,10,.45),rgba(10,12,10,.7));
+    color:var(--w);font-family:inherit;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12px;letter-spacing:1px;text-transform:uppercase;touch-action:none}
+  .side svg{width:34px;height:34px}
+  .side:active,.side.on{border-color:var(--y);color:var(--y);background:radial-gradient(circle,rgba(242,201,76,.25),rgba(10,12,10,.7))}
+  #btnAds{top:calc(50% - 98px)}
+  #btnReload{top:calc(50% + 12px)}
+
+  /* оружие и патроны справа внизу */
+  #weapon{position:fixed;right:calc(14px + var(--sr));bottom:calc(env(safe-area-inset-bottom) + 10px);z-index:6;min-width:190px;padding:8px 14px 8px 18px;text-align:right;font-family:inherit;color:var(--w);border:0;
+    background:linear-gradient(270deg,rgba(8,10,8,.72),rgba(8,10,8,.25));border-right:3px solid var(--y);touch-action:none}
+  #weapon .name{font-size:16px;letter-spacing:2px;color:var(--g);text-transform:uppercase}
+  #weapon .ammo{display:flex;align-items:flex-end;justify-content:flex-end;gap:10px;margin:1px 0 3px}
+  #weapon .ammo b{font-size:40px;line-height:1;font-weight:700;font-variant-numeric:tabular-nums}
+  #weapon .ammo b.low{color:var(--r)}
+  #bullets{display:flex;gap:2px;height:18px;align-items:flex-end;margin-bottom:5px}
+  #bullets i{display:block;width:3px;height:14px;background:var(--w);opacity:.9}
+  #bullets i.out{opacity:.18}
+  #weapon .sw{display:inline-block;font-size:12px;letter-spacing:1.5px;text-transform:uppercase;color:var(--y);border:1px solid rgba(242,201,76,.6);padding:3px 8px}
+  #weapon:active .sw{background:rgba(242,201,76,.25)}
+
+  /* перезарядка: полоса под центром */
+  #reloadBox{position:fixed;left:50%;top:calc(50% + 46px);transform:translateX(-50%);z-index:5;pointer-events:none;opacity:0;text-align:center;font-size:14px;letter-spacing:3px;text-transform:uppercase;text-shadow:0 1px 4px #000}
+  #reloadBox.on{opacity:1}
+  #reloadBox .bar{width:150px;height:3px;background:rgba(255,255,255,.25);margin-top:5px}
+  #reloadBox .bar i{display:block;height:100%;width:0;background:var(--w)}
+  #hint{position:fixed;left:50%;top:calc(50% + 46px);transform:translateX(-50%);z-index:5;pointer-events:none;font-size:15px;letter-spacing:2px;text-transform:uppercase;color:var(--y);text-shadow:0 1px 4px #000;opacity:0}
+  #hint.on{opacity:1;animation:blink .9s ease-in-out infinite}
+  @keyframes blink{50%{opacity:.35}}
+
+  /* отметка попадания */
+  #hitmark{position:fixed;left:0;top:0;width:44px;height:44px;margin:-22px 0 0 -22px;z-index:5;pointer-events:none;opacity:0}
+  #hitmark line{stroke:#fff;stroke-width:3;stroke-linecap:square;filter:drop-shadow(0 0 1px #000)}
+  #hitmark.head line{stroke:var(--y)}
+  #hitmark.show{animation:hm .28s ease-out}
+  @keyframes hm{0%{opacity:1;transform:scale(1.3)}25%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(1)}}
+  .dnum{position:fixed;z-index:5;pointer-events:none;font-size:20px;font-weight:700;color:var(--w);text-shadow:0 1px 3px #000,0 0 6px rgba(0,0,0,.6);animation:dn .75s ease-out forwards}
+  .dnum.head{color:var(--y);font-size:24px}
+  @keyframes dn{0%{opacity:1;transform:translate(-50%,-50%) scale(1.3)}20%{transform:translate(-50%,-80%) scale(1)}100%{opacity:0;transform:translate(-50%,-220%)}}
+
+  /* всплывающие надписи под центром */
+  #pop{position:fixed;left:0;right:0;top:calc(50% + 78px);z-index:5;text-align:center;pointer-events:none;opacity:0;text-transform:uppercase}
+  #pop .t{font-size:22px;font-weight:700;letter-spacing:3px;color:var(--y);text-shadow:0 0 12px rgba(242,201,76,.45),0 2px 4px #000}
+  #pop .n{font-size:17px;font-weight:500;color:var(--w);letter-spacing:1px;text-shadow:0 2px 4px #000}
+  #pop.show{animation:pop 1s ease-out forwards}
+  @keyframes pop{0%{opacity:0;transform:scale(1.5)}12%{opacity:1;transform:scale(.95)}20%{transform:scale(1)}75%{opacity:1}100%{opacity:0;transform:translateY(-8px)}}
+
+  /* серия: уведомление сверху */
+  #streak{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 14px);transform:translateX(-50%);z-index:5;pointer-events:none;opacity:0;text-align:center;white-space:nowrap;
+    padding:6px 26px 7px;background:linear-gradient(90deg,rgba(0,0,0,0),rgba(0,0,0,.7) 20%,rgba(0,0,0,.7) 80%,rgba(0,0,0,0));text-transform:uppercase}
+  #streak .k{font-size:12px;letter-spacing:4px;color:var(--y)}
+  #streak .t{font-size:22px;font-weight:700;letter-spacing:2px}
+  #streak.show{animation:st 2s ease-out forwards}
+  @keyframes st{0%{opacity:0;transform:translate(-50%,-10px)}10%{opacity:1;transform:translate(-50%,0)}80%{opacity:1}100%{opacity:0}}
+
+  #flash{position:fixed;inset:0;pointer-events:none;z-index:2;opacity:0;background:radial-gradient(circle at 50% 50%,rgba(255,255,255,.35),rgba(255,255,255,0) 70%)}
+  #flash.show{animation:fade .25s ease-out}
   #haptic{position:fixed;left:-100px;top:-100px;width:1px;height:1px;opacity:0;pointer-events:none}
-
-  /* игровые надписи: штамп с отскоком */
-  .banner{position:fixed;left:0;right:0;text-align:center;pointer-events:none;z-index:4;opacity:0;font-weight:700;text-transform:uppercase;white-space:nowrap;paint-order:stroke fill}
-  #bHit{top:calc(50% - 128px)}
-  #bHit.head{font-size:clamp(28px,9.5vw,46px);letter-spacing:1px;color:#ffd75e;-webkit-text-stroke:2px #3a1504;text-shadow:0 0 18px rgba(255,190,60,.85),0 4px 0 #3a1504,0 8px 14px rgba(0,0,0,.7)}
-  #bHit.body{font-size:clamp(24px,7.5vw,34px);letter-spacing:1px;color:#ff6a4d;-webkit-text-stroke:1.5px #2a0804;text-shadow:0 0 12px rgba(255,60,30,.6),0 3px 0 #2a0804,0 6px 12px rgba(0,0,0,.7)}
-  #bHit.miss{top:calc(50% + 56px);font-size:22px;letter-spacing:4px;color:#d9cdb8;-webkit-text-stroke:1px #1a1008;text-shadow:0 2px 6px rgba(0,0,0,.8)}
-  .banner.show{animation:stamp .95s cubic-bezier(.2,.9,.3,1) forwards}
-  #bHit.miss.show{animation:fadeup .7s ease-out forwards}
-  @keyframes stamp{0%{opacity:0;transform:scale(2.6) rotate(-9deg)}12%{opacity:1;transform:scale(.9) rotate(2deg)}20%{transform:scale(1.07) rotate(-1deg)}30%{transform:scale(1) rotate(0)}78%{opacity:1}100%{opacity:0;transform:translateY(-12px) scale(.96)}}
-  @keyframes fadeup{0%{opacity:0;transform:translateY(6px)}20%{opacity:.95;transform:translateY(0)}100%{opacity:0;transform:translateY(-10px)}}
-  #bStreak{top:calc(env(safe-area-inset-top) + 96px);font-size:clamp(15px,4.8vw,22px);letter-spacing:1.5px;color:#ffe6a6;-webkit-text-stroke:1.2px #3a1504}
-  #bStreak span{display:inline-block;padding:6px 18px 5px;background:linear-gradient(180deg,rgba(120,20,10,.9),rgba(70,10,5,.9));border:1px solid #f2c14e;box-shadow:0 0 0 3px rgba(0,0,0,.35),0 0 18px rgba(255,60,20,.55);clip-path:polygon(0 0,100% 0,96% 50%,100% 100%,0 100%,4% 50%)}
-  #bStreak.show{animation:stamp 1.5s cubic-bezier(.2,.9,.3,1) forwards}
-  /* счётчики подпрыгивают при изменении */
-  #hud span.bump{animation:bump .35s ease-out}
-  @keyframes bump{0%{transform:scale(1)}35%{transform:scale(1.14);border-color:#ffe6a6;box-shadow:0 0 14px rgba(242,193,78,.8)}100%{transform:scale(1)}}
-  /* серия: пульсирующие красные края */
-  #edge{position:fixed;inset:0;pointer-events:none;z-index:2;opacity:0;transition:opacity .4s;box-shadow:inset 0 0 14vmin 4vmin rgba(200,20,10,.7)}
-  #edge.l3{opacity:.55;animation:pulse 1s ease-in-out infinite}
-  #edge.l4{opacity:.75;animation:pulse .8s ease-in-out infinite;box-shadow:inset 0 0 18vmin 6vmin rgba(220,25,10,.8)}
-  #edge.l5{opacity:1;animation:pulse .6s ease-in-out infinite;box-shadow:inset 0 0 22vmin 8vmin rgba(235,30,10,.85),inset 0 0 6vmin 1.5vmin rgba(255,190,60,.45)}
-  @keyframes pulse{0%,100%{filter:brightness(1)}50%{filter:brightness(1.6)}}
-  #flash{position:fixed;inset:0;pointer-events:none;z-index:2;opacity:0;background:radial-gradient(circle at 50% 50%,rgba(255,240,200,.55),rgba(255,200,90,.25) 45%,rgba(0,0,0,0) 75%)}
-  #flash.show{animation:fl .32s ease-out}
-  @keyframes fl{0%{opacity:1}100%{opacity:0}}
-  #stage.punch{animation:punch .28s ease-out}
-  @keyframes punch{0%{scale:1}30%{scale:1.035}100%{scale:1}}
 </style>
 </head>
 <body>
 <div id="stage"><video id="video" playsinline muted autoplay></video></div>
 
 <div id="start" class="screen">
-  <div class="poster">
-    <div class="top">Дуэль</div>
-    <div class="rule"></div>
+  <div class="menu">
+    <div class="tag">Тренировка</div>
     <h1>AR‑стрелялка</h1>
-    <div class="rule"></div>
-    <div class="star">★</div>
-    <button id="startBtn" class="btn">Начать игру</button>
+    <div class="sub">Автоматы MP5 и АК‑74 · камера телефона</div>
+    <button id="startBtn" class="mbtn">Начать игру</button>
     <div id="status"></div>
   </div>
 </div>
 
-<div id="game">
-  <div id="glow"></div>
-  <div id="vignette"></div>
-  <div id="hud"><span class="head">В голову <b id="headN">0</b></span><span class="body">В тело <b id="bodyN">0</b></span><span class="dmg">Урон <b id="dmgN">0</b></span><span class="miss">Промахи <b id="miss">0</b></span></div>
+<div id="rotate">
+  <svg viewBox="0 0 64 64" fill="none" stroke="#f2f2ee" stroke-width="3"><rect x="20" y="6" width="24" height="52" rx="4"/><line x1="28" y1="51" x2="36" y2="51"/></svg>
+  <div>Поверните телефон горизонтально</div>
+</div>
 
-  <div id="aim">
-    <svg id="cross" viewBox="0 0 68 68" fill="none" stroke-width="2.2">
-      <circle cx="34" cy="34" r="16"/>
-      <line x1="34" y1="4" x2="34" y2="19"/><line x1="34" y1="49" x2="34" y2="64"/>
-      <line x1="4" y1="34" x2="19" y2="34"/><line x1="49" y1="34" x2="64" y2="34"/>
-      <circle class="dot" cx="34" cy="34" r="3" stroke="none"/>
-    </svg>
-    <svg id="hitmark" viewBox="0 0 90 90"><line x1="14" y1="14" x2="34" y2="34"/><line x1="76" y1="14" x2="56" y2="34"/><line x1="14" y1="76" x2="34" y2="56"/><line x1="76" y1="76" x2="56" y2="56"/></svg>
-  </div>
-  <div id="label"></div>
-  <div id="bHit" class="banner"></div>
-  <div id="bStreak" class="banner"><span></span></div>
-  <div id="edge"></div>
+<div id="game">
+  <canvas id="smoke"></canvas>
+  <canvas id="gl3d"></canvas>
+  <div id="glow"></div>
+  <canvas id="hurt"></canvas>
   <div id="flash"></div>
 
-  <canvas id="gl3d"></canvas>
-  <canvas id="smoke"></canvas>
-  <!-- барабан-индикатор патронов -->
-  <svg id="ammo" viewBox="0 0 84 84">
-    <defs>
-      <radialGradient id="cylSteel" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="#8a8f96"/><stop offset=".55" stop-color="#4a4f56"/><stop offset="1" stop-color="#1d2024"/></radialGradient>
-      <radialGradient id="brass" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="#ffe9a8"/><stop offset=".55" stop-color="#c8962e"/><stop offset="1" stop-color="#6e4b10"/></radialGradient>
-      <radialGradient id="primer" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="#f4d6c0"/><stop offset="1" stop-color="#9a6a4a"/></radialGradient>
-    </defs>
-    <circle cx="42" cy="42" r="40" fill="url(#cylSteel)" stroke="#c9973a" stroke-width="1.5"/>
-    <g id="ammoRing"></g>
-    <circle cx="42" cy="42" r="6" fill="#2a2d31" stroke="#6b7078"/>
-  </svg>
-  <div id="reloadTxt">Перезарядка</div>
+  <div id="stats"><span class="head">В голову<b id="headN">0</b></span><span>В тело<b id="bodyN">0</b></span><span>Урон<b id="dmgN">0</b></span><span>Промахи<b id="miss">0</b></span></div>
+
+  <button id="btnAds" class="side">
+    <svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="20" cy="20" r="11"/><line x1="20" y1="3" x2="20" y2="12"/><line x1="20" y1="28" x2="20" y2="37"/><line x1="3" y1="20" x2="12" y2="20"/><line x1="28" y1="20" x2="37" y2="20"/></svg>
+    Прицел
+  </button>
+  <button id="btnReload" class="side">
+    <svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M14 6h10l2 12-1 16h-9l-1-16z"/><line x1="15" y1="13" x2="25" y2="13"/><line x1="15" y1="20" x2="25" y2="20"/><line x1="15" y1="27" x2="24" y2="27"/></svg>
+    Перезарядка
+  </button>
+
+  <button id="weapon">
+    <div class="name" id="wName">MP5</div>
+    <div class="ammo"><b id="ammoN">30</b></div>
+    <div id="bullets"></div>
+    <span class="sw">Сменить оружие</span>
+  </button>
+
+  <div id="reloadBox">Перезарядка<div class="bar"><i id="reloadBar"></i></div></div>
+  <div id="hint">Перезарядите оружие</div>
+  <svg id="hitmark" viewBox="0 0 44 44"><line x1="6" y1="6" x2="16" y2="16"/><line x1="38" y1="6" x2="28" y2="16"/><line x1="6" y1="38" x2="16" y2="28"/><line x1="38" y1="38" x2="28" y2="28"/></svg>
+  <div id="pop"><div class="t"></div><div class="n"></div></div>
+  <div id="streak"><div class="k">Серия попаданий</div><div class="t"></div></div>
   <label id="haptic"><input type="checkbox" switch id="hapticSw"></label>
 </div>
 
 <script type="module">
 import { FilesetResolver, PoseLandmarker } from "./vendor/vision_bundle.mjs";
-import { createGun } from "./gun3d.js";
+import { createWeapons } from "./weapons3d.js";
 
 const $ = id => document.getElementById(id);
-const video = $("video"), statusEl = $("status"), startBtn = $("startBtn");
-const cross = $("cross"), aim = $("aim"), stage = $("stage");
-let gun3d = null;
-const MAG = 6, FIRE_GAP_MS = 150, RELOAD_MS = 2100;
+const video = $("video"), statusEl = $("status"), startBtn = $("startBtn"), stage = $("stage");
 
+// оружие: скорострельность (мс между выстрелами), магазин, перезарядка, урон, отдача и разброс
+const WEAPONS = {
+  mp5: { name: "MP5",   gap: 75,  mag: 30, reload: 2300, dmg: { head: 45, body: 22 }, climb: 0.006, side: 0.004, hip: 0.035, bloom: 0.005, shots: ["mp5_1","mp5_2","mp5_3","mp5_4"], vol: 0.9 },
+  ak:  { name: "АК‑74", gap: 100, mag: 30, reload: 2600, dmg: { head: 60, body: 30 }, climb: 0.011, side: 0.006, hip: 0.045, bloom: 0.007, shots: ["ak1","ak2","ak3","ak4"],         vol: 1 },
+};
+let wk = "mp5", W = WEAPONS[wk];
+const ammo = { mp5: 30, ak: 30 };
+let reloading = false, reloadStart = 0, reloadMs = 0, reloadTimers = [];
+let adsOn = false, ads = 0;
+let firing = new Set(), nextShot = 0, bloom = 0, shotN = 0;
+let recX = 0, recY = 0;           // отдача уводит точку прицела (пиксели)
+let headN = 0, bodyN = 0, dmg = 0, miss = 0, streak = 0;
 let landmarker = null, lastResult = null, lastVideoTime = -1, lastDetect = 0;
-const DMG = { head: 100, body: 40 };
-let headN = 0, bodyN = 0, dmg = 0, miss = 0, ammo = MAG, reloading = false, lastShot = 0, cyl = 0;
-let audio = null, sfx = {};
-let aimX = 0, aimY = 0, kick = 0, shake = 0;
-
-// ---------- барабан-индикатор ----------
-const ring = $("ammoRing");
-ring.innerHTML = Array.from({length: MAG}, (_, i) => {
-  const a = i / MAG * Math.PI * 2 - Math.PI/2, x = (42 + Math.cos(a)*24).toFixed(1), y = (42 + Math.sin(a)*24).toFixed(1);
-  return `<circle cx="${x}" cy="${y}" r="10" fill="#0d0e10" stroke="#2c2f34" stroke-width="1.5"/>
-    <g class="round" id="ch${i}"><circle cx="${x}" cy="${y}" r="9" fill="url(#brass)" stroke="#5a3d0e" stroke-width="1"/>
-    <circle cx="${x}" cy="${y}" r="3.2" fill="url(#primer)" stroke="#5a3d0e" stroke-width=".6"/></g>`;
-}).join("");
-function updateAmmo(){
-  for (let i = 0; i < MAG; i++) $("ch" + i).style.opacity = i < ammo ? 1 : 0;
-  ring.style.transform = `rotate(${-cyl * 60}deg)`;
-  $("reloadTxt").classList.toggle("on", reloading);
-}
+let weapons = null, audio = null, sfx = {}, master = null, keepAlive = null;
+let videoScale = 1.04;
 
 // ---------- вибрация ----------
-// Android: обычная вибрация. iPhone (iOS 18 и новее): Safari вибрацию не даёт, но переключатель
-// input switch отзывается коротким тактильным щелчком, если нажат прямо в момент касания.
 const hapticLabel = $("haptic");
-function haptic(strong){
-  if (navigator.vibrate) { navigator.vibrate(strong ? [45, 35, 80] : 40); return; }
-  try { hapticLabel.click(); } catch (e) {}
+function haptic(ms){
+  if (navigator.vibrate) { navigator.vibrate(ms); return true; }
+  return false;
 }
+function hapticTap(){ if (!navigator.vibrate) try { hapticLabel.click(); } catch (e) {} }
 
 // ---------- звук ----------
-// iPhone: звук играет как медиа (и в беззвучном режиме).
-// Причины пропусков на iPhone: 1) после тишины iOS усыпляет аудиовыход, и начало короткого выстрела
-// съедается при пробуждении; 2) включение камеры прерывает аудиоконтекст, а разбудить его можно только
-// по касанию (touchstart/touchend/click), а не по pointerdown. Поэтому: постоянный беззвучный поток,
-// пробуждение на всех касаниях и отложенный запуск звука, пока контекст не проснулся.
-let master = null, keepAlive = null;
 function startKeepAlive(){
   if (!audio || keepAlive) return;
   try {
@@ -235,46 +224,36 @@ async function loadSounds(){
   master = audio.createGain(); master.gain.value = 1; master.connect(audio.destination);
   unlockAudio();
   audio.onstatechange = () => { if (audio.state !== "running" && document.visibilityState === "visible") audio.resume().catch(()=>{}); };
-  // декодируем по одному и с повтором: на iPhone параллельное декодирование иногда молча не срабатывает
-  const names = ["shot1","shot2","shot3","cock","empty","reload","casings"];
+  const names = [...WEAPONS.mp5.shots, ...WEAPONS.ak.shots, "magout", "magin", "bolt", "dry", "hitmark", "hurt"];
   for (const n of names) {
     for (let attempt = 0; attempt < 3 && !sfx[n]; attempt++) {
       try {
-        const buf = await (await fetch(`./sounds/${n}.mp3?v=11`)).arrayBuffer();
+        const buf = await (await fetch(`./sounds/${n}.mp3?v=12`)).arrayBuffer();
         sfx[n] = await new Promise((ok, bad) => audio.decodeAudioData(buf, ok, bad));
-      } catch(e) { dbg.err++; dbg.lastErr = "декодирование " + n; }
+      } catch(e) {}
     }
-    dbg.decoded[n] = !!sfx[n];
   }
 }
-const live = new Set();   // держим ссылки на звучащие источники, чтобы Safari их не выбросил
-// счётчики для проверки звука (долгое касание показывает их на экране)
-const dbg = { req: 0, started: 0, ended: 0, waited: 0, missing: 0, err: 0, lastErr: "", decoded: {} };
-function play(name, vol = 1, rate = 1, delay = 0){
-  const isShot = name.startsWith("shot");
-  if (isShot) dbg.req++;
-  if (!audio) return;
-  if (!sfx[name] && isShot) name = ["shot1","shot2","shot3"].find(n => sfx[n]) || name;   // запасной выстрел
-  if (!sfx[name]) { if (isShot) dbg.missing++; return; }
+const live = new Set();
+function play(name, vol = 1, delay = 0){
+  if (!audio || !sfx[name]) return;
   const go = () => {
     try {
-      const s = audio.createBufferSource(); s.buffer = sfx[name]; s.playbackRate.value = rate;
+      const s = audio.createBufferSource(); s.buffer = sfx[name];
       const g = audio.createGain(); g.gain.value = vol;
-      s.connect(g).connect(master || audio.destination);
-      live.add(s); s.onended = () => { live.delete(s); if (isShot) dbg.ended++; };
+      s.connect(g).connect(master);
+      live.add(s); s.onended = () => live.delete(s);
       s.start(audio.currentTime + delay);
-      if (isShot) dbg.started++;
-    } catch (e) { dbg.err++; dbg.lastErr = String(e && e.message || e).slice(0, 60); }
+    } catch (e) {}
   };
-  if (audio.state === "running") go();
-  else { if (isShot) dbg.waited++; audio.resume().then(() => { startKeepAlive(); go(); }).catch(e => { dbg.err++; dbg.lastErr = "resume"; }); }
+  if (audio.state === "running") go(); else audio.resume().then(() => { startKeepAlive(); go(); }).catch(()=>{});
 }
-function playHit(head){
-  if (!audio) return;
-  const t = audio.currentTime + 0.06;
-  const o = audio.createOscillator(); o.type = "triangle"; o.frequency.setValueAtTime(head ? 1600 : 1100, t);
-  const g = audio.createGain(); g.gain.setValueAtTime(0.45, t); g.gain.exponentialRampToValueAtTime(0.001, t+0.18);
-  o.connect(g).connect(master || audio.destination); o.start(t); o.stop(t+0.2);
+function ping(head){
+  if (!audio || !head) return;
+  const t = audio.currentTime + 0.02;
+  const o = audio.createOscillator(); o.type = "triangle"; o.frequency.setValueAtTime(1800, t);
+  const g = audio.createGain(); g.gain.setValueAtTime(0.3, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.15);
+  o.connect(g).connect(master); o.start(t); o.stop(t + 0.17);
 }
 
 // ---------- камера: самая широкая задняя ----------
@@ -300,9 +279,48 @@ async function openCamera(){
   return stream;
 }
 
+// ---------- красный экран с венами ----------
+const hurt = $("hurt");
+function drawVeins(){
+  const dpr = Math.min(2, devicePixelRatio || 1), w = innerWidth, h = innerHeight;
+  hurt.width = w * dpr; hurt.height = h * dpr;
+  const g = hurt.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
+  const m = Math.min(w, h);
+  // красная кайма по краям
+  const rg = g.createRadialGradient(w/2, h/2, m * 0.32, w/2, h/2, Math.hypot(w, h) * 0.56);
+  rg.addColorStop(0, "rgba(120,0,0,0)"); rg.addColorStop(0.6, "rgba(150,8,6,.45)"); rg.addColorStop(1, "rgba(90,0,0,.92)");
+  g.fillStyle = rg; g.fillRect(0, 0, w, h);
+  // вены растут от краёв к центру и ветвятся
+  const vein = (x, y, a, len, wd, depth) => {
+    let px = x, py = y;
+    g.lineCap = "round";
+    const steps = Math.max(3, len / 7 | 0);
+    for (let i = 0; i < steps; i++) {
+      a += (Math.random() - 0.5) * 0.7;
+      const nx = px + Math.cos(a) * len / steps, ny = py + Math.sin(a) * len / steps, lw = Math.max(0.5, wd * (1 - i / steps * 0.7));
+      g.strokeStyle = `rgba(60,0,0,${0.55 + Math.random() * 0.3})`; g.lineWidth = lw + 1.6;
+      g.beginPath(); g.moveTo(px, py); g.lineTo(nx, ny); g.stroke();
+      g.strokeStyle = `rgba(170,12,10,${0.6 + Math.random() * 0.3})`; g.lineWidth = lw;
+      g.beginPath(); g.moveTo(px, py); g.lineTo(nx, ny); g.stroke();
+      if (depth < 3 && Math.random() < 0.22) vein(nx, ny, a + (Math.random() < .5 ? -1 : 1) * (0.5 + Math.random() * 0.6), len * (0.35 + Math.random() * 0.3), lw * 0.7, depth + 1);
+      px = nx; py = ny;
+    }
+  };
+  const perim = 2 * (w + h), n = 70;
+  for (let i = 0; i < n; i++) {
+    let d = Math.random() * perim, x, y;
+    if (d < w) { x = d; y = 0; } else if ((d -= w) < h) { x = w; y = d; } else if ((d -= h) < w) { x = w - d; y = h; } else { x = 0; y = h - (d - w); }
+    const a = Math.atan2(h/2 - y, w/2 - x) + (Math.random() - 0.5) * 0.9;
+    vein(x, y, a, m * (0.12 + Math.random() * 0.2), 2 + Math.random() * 3.5, 0);
+  }
+}
+function setHurt(level){ hurt.className = level ? "l" + Math.min(3, level) : ""; }
+
 // ---------- запуск ----------
 startBtn.addEventListener("click", async () => {
   startBtn.disabled = true;
+  try { if (document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen({ navigationUI: "hide" }); } catch (e) {}
+  try { if (screen.orientation && screen.orientation.lock) await screen.orientation.lock("landscape"); } catch (e) {}
   const soundsReady = loadSounds();
   statusEl.textContent = "Включаю камеру…";
   try {
@@ -330,32 +348,49 @@ startBtn.addEventListener("click", async () => {
   }
   await soundsReady;
   unlockAudio();
-  try { gun3d = createGun($("gl3d")); } catch (e) { gun3d = null; }
+  enterGame();
+});
+function enterGame(){
+  try { weapons = createWeapons($("gl3d")); } catch (e) { weapons = null; }
   $("start").style.display = "none";
   $("game").style.display = "block";
-  resizeSmoke();
+  document.body.classList.add("playing");
+  resize();
   updateAmmo();
   requestAnimationFrame(loop);
-});
+}
+function resize(){ resizeSmoke(); drawVeins(); }
+addEventListener("resize", () => { if (document.body.classList.contains("playing")) resize(); });
 
-// ---------- покачивание прицела ----------
-function sway(t){
-  const A = Math.min(innerWidth, innerHeight) * 0.07;
-  const x = A * (0.6*Math.sin(t*0.83) + 0.3*Math.sin(t*2.1 + 1.3) + 0.1*Math.sin(t*5.3));
-  const y = A * (0.55*Math.sin(t*1.17 + 2.0) + 0.35*Math.sin(t*2.7) + 0.1*Math.sin(t*6.1 + .7)) * 0.8;
-  return { x, y };
+// ---------- покачивание ----------
+function sway(t, k){
+  const A = Math.min(innerWidth, innerHeight) * k;
+  return {
+    x: A * (0.6*Math.sin(t*0.83) + 0.3*Math.sin(t*2.1 + 1.3) + 0.1*Math.sin(t*5.3)),
+    y: A * (0.55*Math.sin(t*1.17 + 2.0) + 0.35*Math.sin(t*2.7) + 0.1*Math.sin(t*6.1 + .7)) * 0.8,
+  };
 }
 
 // ---------- главный цикл ----------
-let prevT = performance.now();
+let prevT = performance.now(), aimX = 0, aimY = 0;
 function loop(now){
   const dt = Math.min(0.05, Math.max(0, (now - prevT) / 1000)); prevT = now;
-  const s = sway(now / 1000);
-  kick *= Math.pow(0.002, dt);
-  shake *= Math.pow(0.0005, dt);
-  aimX = s.x; aimY = s.y - kick;
-  aim.style.transform = `translate(${aimX}px, ${aimY}px)`;
-  stage.style.transform = shake > 0.3 ? `translate(${(Math.random()-.5)*shake}px, ${(Math.random()-.5)*shake}px)` : "";
+  // прицеливание: плавный переход 0,18 с
+  ads += ((adsOn && !reloading ? 1 : 0) - ads) * Math.min(1, dt / 0.06);
+  if (Math.abs(ads - (adsOn ? 1 : 0)) < 0.002) ads = adsOn && !reloading ? 1 : 0;
+  const zoom = 1 + 0.35 * ads;
+  const vs = 1.04 * zoom;
+  if (Math.abs(vs - videoScale) > 0.001) { videoScale = vs; video.style.transform = `scale(${vs})`; }
+
+  // отдача возвращается к центру, быстрее когда не стреляем
+  const rec = Math.pow(firing.size ? 0.25 : 0.004, dt);
+  recX *= rec; recY *= rec;
+  bloom *= Math.pow(firing.size ? 0.6 : 0.05, dt);
+  const s = sway(now / 1000, 0.022 - 0.015 * ads);
+  aimX = s.x + recX; aimY = s.y + recY;
+
+  // автоматический огонь, пока палец на экране
+  if (firing.size && now >= nextShot) { shoot(now); nextShot = Math.max(nextShot + W.gap, now - W.gap * 0.5); }
 
   if (landmarker && video.readyState >= 2 && video.currentTime !== lastVideoTime && now - lastDetect > 66) {
     lastVideoTime = video.currentTime; lastDetect = now;
@@ -364,23 +399,23 @@ function loop(now){
       lastResult = { poses: (r.landmarks || []).map(p => p.map(l => ({x:l.x, y:l.y, v:l.visibility ?? 1}))), at: now };
     } catch (e) {}
   }
-  cross.classList.toggle("on", !!aimCheck());
-  if (gun3d) gun3d.update(dt, aimX, aimY, s.x, s.y);
+  if (reloading) $("reloadBar").style.width = Math.min(100, (now - reloadStart) / reloadMs * 100) + "%";
+  if (weapons) weapons.update(dt, { aimX, aimY, ads });
   drawSmoke(dt);
   requestAnimationFrame(loop);
 }
 
-// точка прицела на экране -> точка в кадре камеры (видео растянуто с обрезкой по центру)
-function aimCheck(){
+// точка на экране -> что там в кадре камеры (видео растянуто с обрезкой по центру и увеличено)
+function hitAt(sx, sy){
   if (!lastResult || performance.now() - lastResult.at > 400) return null;
-  const W = video.videoWidth, H = video.videoHeight;
-  if (!W || !H) return null;
+  const Wv = video.videoWidth, Hv = video.videoHeight;
+  if (!Wv || !Hv) return null;
   const sw = innerWidth, sh = innerHeight;
-  const k = Math.max(sw / W, sh / H) * 1.04;
-  const P = { x: (sw/2 + aimX - (sw - W*k)/2) / k, y: (sh/2 + aimY - (sh - H*k)/2) / k };
+  const k = Math.max(sw / Wv, sh / Hv) * videoScale;
+  const P = { x: (sx - sw/2) / k + Wv/2, y: (sy - sh/2) / k + Hv/2 };
   let best = null;
   for (const pose of lastResult.poses) {
-    const r = hitTest(pose, P, W, H);
+    const r = hitTest(pose, P, Wv, Hv);
     if (r === "head") return "head";
     if (r) best = r;
   }
@@ -425,139 +460,156 @@ function hitTest(pose, P, W, H){
 const cv = $("smoke"), ctx = cv.getContext("2d");
 let parts = [], dpr = 1;
 function resizeSmoke(){ dpr = Math.min(2, devicePixelRatio || 1); cv.width = innerWidth*dpr; cv.height = innerHeight*dpr; }
-addEventListener("resize", resizeSmoke);
-function muzzlePos(){ return gun3d ? gun3d.muzzleScreen() : { x: innerWidth*0.6, y: innerHeight*0.7 }; }
 function emitSmoke(){
-  // дым остаётся у ствола и уходит вверх и в сторону от центра, рисуется позади револьвера
-  const m = muzzlePos(), away = m.x >= innerWidth/2 ? 1 : -1;
-  const puff = (n, life) => { for (let i = 0; i < n; i++) parts.push({ kind:"smoke", x:m.x+(Math.random()-.5)*10, y:m.y+(Math.random()-.5)*10,
-    vx:away*(15+Math.random()*45), vy:-25-Math.random()*45, r:6+Math.random()*8, gr:22+Math.random()*22, life:0, max:life+Math.random()*0.6, thin:true }); };
-  puff(6, 0.9);
-  [180, 420, 700].forEach((t, i) => setTimeout(() => puff(2, 0.8 - i*0.15), t));   // струйка из ствола
-  for (let i = 0; i < 7; i++) { const a = Math.PI + 0.35 + (Math.random()-.5)*0.8, sp = 220+Math.random()*320;
-    parts.push({ kind:"spark", x:m.x, y:m.y, vx:Math.cos(a)*sp, vy:-Math.abs(Math.sin(a))*sp - 60, r:1.6, life:0, max:.12+Math.random()*.12 }); }
+  if (!weapons) return;
+  const m = weapons.muzzleScreen(), away = m.x >= innerWidth/2 ? 1 : -1;
+  for (let i = 0; i < 2; i++) parts.push({ kind:"smoke", x:m.x+(Math.random()-.5)*8, y:m.y+(Math.random()-.5)*8,
+    vx:away*(10+Math.random()*35), vy:-20-Math.random()*35, r:4+Math.random()*6, gr:18+Math.random()*16, life:0, max:.6+Math.random()*.5 });
 }
-function emitImpact(hit){
-  const x = innerWidth/2 + aimX, y = innerHeight/2 + aimY;
-  const n = hit ? 26 : 16;
-  for (let i = 0; i < n; i++) { const a = Math.random()*Math.PI*2, sp = (hit?120:80) + Math.random()*(hit?320:220);
-    parts.push({ kind: hit ? "blood" : "dust", x, y, vx:Math.cos(a)*sp, vy:Math.sin(a)*sp, r: hit ? 2+Math.random()*4 : 2+Math.random()*3, life:0, max:.35+Math.random()*.4 }); }
-  if (!hit) for (let i = 0; i < 5; i++) parts.push({ kind:"smoke", x, y, vx:(Math.random()-.5)*60, vy:-20-Math.random()*40, r:6, gr:30, life:0, max:.8+Math.random()*.6, light:true });
+function emitImpact(x, y, hit){
+  const n = hit ? 12 : 7;
+  for (let i = 0; i < n; i++) { const a = Math.random()*Math.PI*2, sp = (hit?90:60) + Math.random()*(hit?220:160);
+    parts.push({ kind: hit ? "blood" : "dust", x, y, vx:Math.cos(a)*sp, vy:Math.sin(a)*sp, r: hit ? 1.5+Math.random()*3 : 1.5+Math.random()*2, life:0, max:.25+Math.random()*.3 }); }
+  if (!hit) parts.push({ kind:"smoke", x, y, vx:(Math.random()-.5)*40, vy:-15-Math.random()*25, r:4, gr:22, life:0, max:.5+Math.random()*.4, light:true });
 }
 function drawSmoke(dt){
   ctx.setTransform(dpr,0,0,dpr,0,0);
   ctx.clearRect(0,0,innerWidth,innerHeight);
   if (!parts.length) return;
+  if (parts.length > 220) parts.splice(0, parts.length - 220);
   parts = parts.filter(p => (p.life += dt) < p.max);
   for (const p of parts) {
     const k = p.life / p.max;
     if (p.kind === "smoke") {
-      p.vx *= Math.pow(0.15, dt); p.vy = p.vy*Math.pow(0.3, dt) - 18*dt; p.x += p.vx*dt; p.y += p.vy*dt; p.r += p.gr*dt;
+      p.vx *= Math.pow(0.15, dt); p.vy = p.vy*Math.pow(0.3, dt) - 14*dt; p.x += p.vx*dt; p.y += p.vy*dt; p.r += p.gr*dt;
       const g = ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,p.r);
-      const a = (1-k) * (p.light ? 0.35 : p.thin ? 0.32 : 0.5);
+      const a = (1-k) * (p.light ? 0.3 : 0.22);
       g.addColorStop(0, `rgba(215,212,205,${a})`); g.addColorStop(1, "rgba(215,212,205,0)");
       ctx.fillStyle = g; ctx.beginPath(); ctx.arc(p.x,p.y,p.r,0,Math.PI*2); ctx.fill();
     } else {
-      p.vy += (p.kind === "spark" ? 300 : 700)*dt; p.x += p.vx*dt; p.y += p.vy*dt;
-      ctx.fillStyle = p.kind === "spark" ? `rgba(255,${200-120*k|0},60,${1-k})`
-                    : p.kind === "blood" ? `rgba(${180-60*k|0},0,0,${1-k})` : `rgba(190,180,160,${1-k})`;
-      ctx.beginPath(); ctx.arc(p.x,p.y,Math.max(0.5, p.r*(p.kind==="spark"?1:1-k*.5)),0,Math.PI*2); ctx.fill();
+      p.vy += 600*dt; p.x += p.vx*dt; p.y += p.vy*dt;
+      ctx.fillStyle = p.kind === "blood" ? `rgba(${170-60*k|0},0,0,${1-k})` : `rgba(190,180,160,${1-k})`;
+      ctx.beginPath(); ctx.arc(p.x,p.y,Math.max(0.5, p.r*(1-k*.5)),0,Math.PI*2); ctx.fill();
     }
   }
 }
 
-// ---------- выстрел ----------
-function restart(el, cls){ el.classList.remove(cls); void el.getBoundingClientRect(); el.classList.add(cls); }
-// надпись-штамп
-function banner(el, text, cls){
-  if (el.id === "bStreak") el.firstElementChild.textContent = text; else el.textContent = text;
-  el.className = "banner " + (cls || ""); void el.offsetWidth; el.classList.add("show");
-}
+// ---------- интерфейс ----------
+function restart(el, cls){ el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
 function bump(id){ restart($(id).parentElement, "bump"); }
-// серии попаданий подряд
-const STREAK_NAMES = { 3: "Меткий стрелок", 4: "Горячий ствол", 5: "Гроза салуна" };
-let streak = 0;
+function buildBullets(){ $("bullets").innerHTML = "<i></i>".repeat(W.mag); }
+function updateAmmo(){
+  const a = ammo[wk];
+  $("wName").textContent = W.name;
+  const n = $("ammoN"); n.textContent = a; n.classList.toggle("low", a <= W.mag * 0.2);
+  const bs = $("bullets").children;
+  if (bs.length !== W.mag) buildBullets();
+  [...$("bullets").children].forEach((b, i) => b.classList.toggle("out", i >= a));
+  $("reloadBox").classList.toggle("on", reloading);
+  $("hint").classList.toggle("on", a === 0 && !reloading);
+}
+function pop(title, sub){
+  const p = $("pop"); p.querySelector(".t").textContent = title; p.querySelector(".n").textContent = sub || ""; restart(p, "show");
+}
+const STREAKS = { 5: "Меткий огонь", 10: "Плотный огонь", 15: "Шквал огня", 20: "Неудержимый" };
 function setStreak(n){
   const was = streak; streak = n;
-  const edge = $("edge"); edge.className = n >= 5 ? "l5" : n === 4 ? "l4" : n === 3 ? "l3" : "";
-  if (n >= 3 && n > was) {
-    banner($("bStreak"), `×${n} ${STREAK_NAMES[n] || "Легенда Запада"}`, "");
-    if (n >= 5) { restart($("flash"), "show"); restart(stage, "punch"); }
+  setHurt(n >= 15 ? 3 : n >= 10 ? 2 : n >= 5 ? 1 : 0);
+  if (n > was && STREAKS[n]) {
+    const s = $("streak"); s.querySelector(".t").textContent = `×${n} ${STREAKS[n]}`; restart(s, "show");
+    restart($("flash"), "show");
   }
 }
-function showLabel(text, color){ const l = $("label"); l.textContent = text; l.style.color = color; restart(l, "show"); }
-function rotateCylinder(){ cyl++; updateAmmo(); }
+
+// ---------- перезарядка и смена оружия ----------
 function reload(){
+  if (reloading || ammo[wk] === W.mag) return;
+  reloading = true; reloadStart = performance.now(); reloadMs = W.reload;
+  const k = wk, R = W.reload;
+  if (weapons) weapons.reload(R);
+  play("magout", 0.9, R * 0.15 / 1000);
+  play("magin", 1, R * 0.6 / 1000);
+  play("bolt", 0.9, R * 0.72 / 1000);
+  reloadTimers.push(setTimeout(() => { ammo[k] = WEAPONS[k].mag; reloading = false; reloadTimers = []; updateAmmo(); }, R));
+  updateAmmo();
+}
+function cancelReload(){
+  reloadTimers.forEach(clearTimeout); reloadTimers = []; reloading = false;
+}
+function switchWeapon(){
+  cancelReload();
+  wk = wk === "mp5" ? "ak" : "mp5"; W = WEAPONS[wk];
+  if (weapons) weapons.switchTo(wk);
+  play("bolt", 0.6, 0.2);
+  nextShot = performance.now() + 470;
+  bloom = 0; buildBullets(); updateAmmo();
+}
+
+// ---------- выстрел ----------
+function shoot(now){
   if (reloading) return;
-  reloading = true; updateAmmo();
-  if (gun3d) gun3d.reload(RELOAD_MS);
-  play("reload", 1);
-  play("casings", 0.9, 1, 0.42);
-  const missing = MAG - ammo, step = (RELOAD_MS - 700) / Math.max(1, missing);
-  for (let i = 1; i <= missing; i++) setTimeout(() => { ammo = Math.min(MAG, ammo + 1); updateAmmo(); }, 300 + step * i);
-  setTimeout(() => { ammo = MAG; reloading = false; cyl = 0; updateAmmo(); }, RELOAD_MS);
-}
-// каждое касание даёт выстрел: слишком быстрое касание не теряется, а ждёт своей очереди;
-// во время перезарядки касание отвечает щелчком пустого барабана
-let queued = null, lastClick = 0;
-function onTap(){
-  const now = performance.now();
-  if (reloading) { if (now - lastClick > 120) { lastClick = now; play("empty", 0.7); } return; }
-  const wait = lastShot + FIRE_GAP_MS - now;
-  if (wait <= 0) { shoot(); return; }
-  if (!queued) queued = setTimeout(() => { queued = null; if (!reloading) shoot(); }, wait);
-}
-function shoot(){
-  const now = performance.now();
-  if (ammo <= 0) { play("empty"); reload(); return; }
-  lastShot = now; ammo--;
+  if (ammo[wk] <= 0) { play("dry", 0.8); firing.clear(); updateAmmo(); return; }
+  ammo[wk]--; shotN++;
+  const m = Math.min(innerWidth, innerHeight);
+  // разброс: от бедра широкий и растёт в очереди, в прицел почти точно
+  const spreadR = m * ((W.hip + bloom) * (1 - ads) + 0.004 * ads);
+  const a = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random()) * spreadR;
+  const px = innerWidth/2 + aimX + Math.cos(a) * r, py = innerHeight/2 + aimY + Math.sin(a) * r;
+  const hit = hitAt(px, py);
 
-  const hit = aimCheck();           // попадание считается до отдачи
+  play(W.shots[shotN % W.shots.length], W.vol);
+  haptic(hit ? 30 : 15);
+  if (weapons) weapons.fire(1 - ads * 0.4);
+  if (weapons) { const mz = weapons.muzzleScreen(), gl = $("glow"); gl.style.setProperty("--gx", mz.x + "px"); gl.style.setProperty("--gy", mz.y + "px"); restart(gl, "show"); }
+  if (Math.random() < 0.5) emitSmoke();
+  // отдача уводит прицел вверх и немного в сторону, разброс от бедра растёт
+  const H = innerHeight, ak = 1 - ads * 0.3;
+  recY -= H * W.climb * ak; recX += (Math.random() - 0.5) * 2 * H * W.side * ak;
+  recY = Math.max(recY, -H * 0.16);
+  bloom = Math.min(0.05, bloom + W.bloom);
 
-  play("shot" + (1 + Math.floor(Math.random()*3)), 1);
-  play("cock", 0.6, 1, 0.12);
-  haptic(!!hit);
-
-  if (gun3d) gun3d.fire();
-  const m = muzzlePos(), gl = $("glow");
-  gl.style.setProperty("--gx", m.x + "px"); gl.style.setProperty("--gy", m.y + "px");
-  restart(gl, "show");
-  emitSmoke();
-  setTimeout(rotateCylinder, 230);
-  cross.classList.add("kick"); setTimeout(() => cross.classList.remove("kick"), 110);
-  kick = Math.min(innerWidth, innerHeight) * 0.12;
-  shake = 16;
-
-  emitImpact(!!hit);
+  emitImpact(px, py, !!hit);
   if (hit) {
-    const head = hit === "head";
+    const head = hit === "head", d = W.dmg[hit];
     if (head) { headN++; $("headN").textContent = headN; bump("headN"); } else { bodyN++; $("bodyN").textContent = bodyN; bump("bodyN"); }
-    dmg += DMG[hit]; $("dmgN").textContent = dmg; bump("dmgN");
-    const dn = document.createElement("div"); dn.className = "dnum";
-    dn.textContent = "−" + DMG[hit]; dn.style.color = head ? "#ffd75e" : "#ff5a3c";
-    dn.style.left = (innerWidth/2 + aimX + 46) + "px"; dn.style.top = (innerHeight/2 + aimY - 14) + "px";
-    $("game").appendChild(dn); setTimeout(() => dn.remove(), 950);
-    $("hitmark").classList.toggle("gold", head);
-    restart($("hitmark"), "show"); restart($("vignette"), "show");
-    banner($("bHit"), head ? "★ Хедшот! ★" : "В тело", head ? "head" : "body");
-    if (head) { restart($("flash"), "show"); restart(stage, "punch"); }
-    playHit(head);
+    dmg += d; $("dmgN").textContent = dmg; bump("dmgN");
+    const hm = $("hitmark"); hm.style.left = px + "px"; hm.style.top = py + "px"; hm.classList.toggle("head", head); restart(hm, "show");
+    const dn = document.createElement("div"); dn.className = "dnum" + (head ? " head" : "");
+    dn.textContent = d; dn.style.left = (px + 30 + Math.random() * 16) + "px"; dn.style.top = (py - 10 - Math.random() * 12) + "px";
+    $("game").appendChild(dn); setTimeout(() => dn.remove(), 800);
+    play("hitmark", head ? 1 : 0.8); ping(head);
+    if (head) pop("Хедшот", `+${d}`);
     setStreak(streak + 1);
   } else {
     miss++; $("miss").textContent = miss; bump("miss");
-    banner($("bHit"), "Мимо", "miss");
     setStreak(0);
   }
   updateAmmo();
-  if (ammo <= 0) setTimeout(reload, 650);
+  if (ammo[wk] <= 0) { firing.clear(); setTimeout(() => { if (ammo[wk] <= 0) reload(); }, 350); }
 }
+
+// ---------- управление ----------
+const isButton = el => el && el.closest && el.closest("button");
 $("game").addEventListener("pointerdown", e => {
-  e.preventDefault(); unlockAudio(); onTap();
+  e.preventDefault(); unlockAudio();
+  if (isButton(e.target)) return;
+  if (!firing.size) { hapticTap(); nextShot = Math.max(nextShot, performance.now()); }
+  firing.add(e.pointerId);
 });
+const stopFire = e => firing.delete(e.pointerId);
+["pointerup", "pointercancel", "pointerleave"].forEach(ev => $("game").addEventListener(ev, stopFire));
+function btn(id, fn){
+  $(id).addEventListener("pointerdown", e => { e.preventDefault(); e.stopPropagation(); unlockAudio(); hapticTap(); fn(); });
+}
+btn("btnAds", () => { adsOn = !adsOn; $("btnAds").classList.toggle("on", adsOn); });
+btn("btnReload", reload);
+btn("weapon", switchWeapon);
 
 ["touchstart", "touchend", "click"].forEach(ev => document.addEventListener(ev, unlockAudio, { passive: true, capture: true }));
 document.addEventListener("gesturestart", e => e.preventDefault());
-document.addEventListener("visibilitychange", () => { if (!document.hidden) { if (video.srcObject) video.play().catch(()=>{}); unlockAudio(); } });
+document.addEventListener("contextmenu", e => e.preventDefault());
+document.addEventListener("visibilitychange", () => { if (document.hidden) firing.clear(); else { if (video.srcObject) video.play().catch(()=>{}); unlockAudio(); } });
+self.__test = { enterGame, setStreak, setHurt, shoot: () => shoot(performance.now()), switchWeapon, ads: v => { adsOn = v; }, pop };
 </script>
 </body>
 </html>

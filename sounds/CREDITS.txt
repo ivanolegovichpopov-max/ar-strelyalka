@@ -1,9 +1,15 @@
-Звуки (все под лицензией CC0 1.0, общественное достояние):
+Звуки (все под лицензией CC0 1.0, общественное достояние, кроме casings.mp3):
+- ak1-4.mp3: "ak 47 - burst.mp3" by ninebilly — https://freesound.org/people/ninebilly/sounds/520935/
+- mp5_1-4.mp3, magout.mp3, magin.mp3: "Colt SMG - Firing, Handling" by hyperix6 — https://freesound.org/people/hyperix6/sounds/676588/
+- bolt.mp3: "guncock.wav" by j1987 — https://freesound.org/s/107793/
+- dry.mp3: "Dry Fire" by brianhanson2nd — https://freesound.org/people/brianhanson2nd/sounds/171211/
+- hitmark.mp3: "Hitmarker Sound Effect" by User391915396 — https://freesound.org/s/570335/
+- hurt.mp3: "Voice_AdultMale_PainGrunts_09.wav" by MrFossy — https://freesound.org/s/547209/
 - shot1-3.mp3: "357Mag.wav" by Jon285 — https://freesound.org/people/Jon285/sounds/49512/
 - reload.mp3, cock.mp3: "Revolver reloading_2" by o_ciz — https://freesound.org/people/o_ciz/sounds/475420/
 - empty.mp3: "Weapon, Dryfire" by LilMati (MATRIXXX_) — https://freesound.org/people/MATRIXXX_/sounds/448989/
+- casings.mp3 (смесь, CC BY 4.0): "Firearm Casing Bounce 1" by DrinkingWindGames — https://freesound.org/people/DrinkingWindGames/sounds/678882/
+  и "Bullet Casing On Concrete 2" by CodyGudmundsen (SmartWentCody) — https://freesound.org/people/SmartWentCody/sounds/179005/
 Файлы обрезаны и перекодированы в MP3.
-- casings.mp3 (смесь): "Firearm Casing Bounce 1" by DrinkingWindGames — https://freesound.org/people/DrinkingWindGames/sounds/678882/ (CC BY 4.0)
-  и "Bullet Casing On Concrete 2" by CodyGudmundsen (SmartWentCody) — https://freesound.org/people/SmartWentCody/sounds/179005/ (CC BY 4.0)
-3D: three.js (MIT, vendor/three/LICENSE). Модель револьвера собрана в коде.
-Шрифт: Old Standard TT (SIL Open Font License), fonts/.
+3D: three.js (MIT, vendor/three/LICENSE). Модели оружия собраны в коде.
+Шрифты: Oswald и Old Standard TT (SIL Open Font License), fonts/.
