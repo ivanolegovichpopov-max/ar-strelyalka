@@ -12,4 +12,5 @@
   и "Bullet Casing On Concrete 2" by CodyGudmundsen (SmartWentCody) — https://freesound.org/people/SmartWentCody/sounds/179005/
 Файлы обрезаны и перекодированы в MP3.
 3D: three.js (MIT, vendor/three/LICENSE). Модели оружия собраны в коде.
+Связь в комнате: PeerJS (MIT, vendor/peerjs/LICENSE), открытый сервер знакомства 0.peerjs.com.
 Шрифты: Oswald и Old Standard TT (SIL Open Font License), fonts/.

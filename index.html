@@ -19,7 +19,7 @@
   #video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000;transform:scale(1.04);transform-origin:50% 50%}
 
   /* меню */
-  .screen{position:fixed;inset:0;display:flex;align-items:center;justify-content:flex-start;padding:24px calc(24px + var(--sl));z-index:20;background:
+  .screen{position:fixed;inset:0;display:flex;align-items:center;justify-content:flex-start;gap:24px;padding:24px calc(24px + var(--sl));z-index:20;background:
     linear-gradient(90deg,rgba(0,0,0,.92) 0%,rgba(0,0,0,.7) 45%,rgba(0,0,0,.35) 100%),
     repeating-linear-gradient(0deg,rgba(255,255,255,.025) 0 1px,rgba(0,0,0,0) 1px 3px),
     radial-gradient(ellipse at 75% 40%,#3c4a3a 0%,#1a2019 45%,#070907 100%)}
@@ -31,6 +31,48 @@
     padding:12px 16px;border:0;border-left:3px solid var(--y);background:linear-gradient(90deg,rgba(242,201,76,.22),rgba(242,201,76,0) 85%)}
   .mbtn:active{background:linear-gradient(90deg,rgba(242,201,76,.45),rgba(242,201,76,0) 85%)}
   .mbtn:disabled{opacity:.5}
+  .page[hidden],.keypadBox[hidden]{display:none}
+  .page .mbtn{margin-bottom:6px}
+  .lbl{font-size:13px;letter-spacing:2px;text-transform:uppercase;color:var(--g);margin:2px 0 8px}
+  .chips{display:flex;gap:6px;margin-bottom:12px}
+  .chips button{flex:1;font-family:inherit;font-size:16px;letter-spacing:1px;color:var(--w);padding:9px 6px;border:1px solid rgba(255,255,255,.3);background:rgba(0,0,0,.35)}
+  .chips button.on{border-color:var(--y);color:var(--y);background:rgba(242,201,76,.15)}
+  .keypadBox{margin-left:auto;width:min(44vw,300px)}
+  #codeCells{display:flex;gap:8px;margin-bottom:10px}
+  #codeCells i{flex:1;height:46px;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:30px;font-weight:700;border-bottom:3px solid rgba(255,255,255,.4);background:rgba(0,0,0,.35)}
+  .keys{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-bottom:8px}
+  .keys button{font-family:inherit;font-size:22px;font-weight:500;color:var(--w);padding:6px 0;border:1px solid rgba(255,255,255,.2);background:rgba(0,0,0,.4)}
+  .keys button:active{background:rgba(242,201,76,.3)}
+  .keys .del,.keys .go{font-size:14px;letter-spacing:1px;text-transform:uppercase}
+  .keys .go{color:var(--y);border-color:var(--y)}
+  /* бой в комнате */
+  #duel{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 8px);transform:translateX(-50%);z-index:5;pointer-events:none;text-align:center;display:none;text-transform:uppercase}
+  body.pvp #duel{display:block}
+  #duel .score{display:flex;align-items:center;justify-content:center;gap:10px;font-size:13px;letter-spacing:2px;color:var(--g);padding:3px 16px;background:linear-gradient(90deg,rgba(0,0,0,0),rgba(0,0,0,.6) 20%,rgba(0,0,0,.6) 80%,rgba(0,0,0,0))}
+  #duel .score b{font-size:24px;color:var(--w);font-variant-numeric:tabular-nums}
+  #duel .score b.me{color:var(--y)}
+  #oppHp{width:200px;height:5px;margin:4px auto 2px;background:rgba(255,255,255,.2)}
+  #oppHp i{display:block;height:100%;width:100%;background:var(--r);transition:width .15s}
+  #room{font-size:12px;letter-spacing:1.5px;color:var(--w);text-shadow:0 1px 3px #000;margin-top:3px}
+  #room.warn{color:var(--y)}
+  #myHp{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 10px);transform:translateX(-50%);z-index:5;pointer-events:none;width:220px;display:none}
+  body.pvp #myHp{display:block}
+  #myHp .bar{height:6px;background:rgba(255,255,255,.2)}
+  #myHp .bar i{display:block;height:100%;width:100%;background:var(--w);transition:width .15s}
+  #myHp .bar i.low{background:var(--r)}
+  #myHp .t{font-size:11px;letter-spacing:2px;color:var(--g);text-transform:uppercase;text-align:center;margin-bottom:3px}
+  #dmgFlash{position:fixed;inset:0;pointer-events:none;z-index:3;opacity:0;background:radial-gradient(ellipse at 50% 50%,rgba(200,0,0,0) 35%,rgba(200,0,0,.55) 100%)}
+  #dmgFlash.show{animation:fade .35s ease-out}
+  #death{position:fixed;inset:0;z-index:9;display:none;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-transform:uppercase;text-align:center;
+    background:radial-gradient(ellipse at 50% 50%,rgba(60,0,0,.55),rgba(20,0,0,.85));backdrop-filter:grayscale(1);-webkit-backdrop-filter:grayscale(1)}
+  #death.on{display:flex}
+  #death .t{font-size:48px;font-weight:700;letter-spacing:4px;color:var(--r);text-shadow:0 2px 12px #000}
+  #death .n{font-size:18px;letter-spacing:2px;color:var(--w)}
+  #death .n b{color:var(--y)}
+  #kill{position:fixed;left:0;right:0;top:calc(50% - 90px);z-index:5;text-align:center;pointer-events:none;opacity:0;text-transform:uppercase}
+  #kill .t{font-size:34px;font-weight:700;letter-spacing:4px;color:var(--w);text-shadow:0 0 14px rgba(255,255,255,.35),0 2px 6px #000}
+  #kill .n{font-size:18px;letter-spacing:2px;color:var(--y);text-shadow:0 2px 4px #000}
+  #kill.show{animation:pop 1.6s ease-out forwards}
   #status{font-size:15px;color:var(--g);min-height:22px;margin-top:14px;line-height:1.35}
 
   /* просьба повернуть телефон */
@@ -127,11 +169,27 @@
 
 <div id="start" class="screen">
   <div class="menu">
-    <div class="tag">Тренировка</div>
+    <div class="tag" id="mTag">Главное меню</div>
     <h1>AR‑стрелялка</h1>
     <div class="sub">Автоматы MP5 и АК‑74 · камера телефона</div>
-    <button id="startBtn" class="mbtn">Начать игру</button>
+    <div id="mMain" class="page">
+      <button id="bSolo" class="mbtn">Одиночная игра</button>
+      <button id="bCreate" class="mbtn">Создать комнату</button>
+      <button id="bJoin" class="mbtn">Войти в комнату</button>
+    </div>
+    <div id="mCreate" class="page" hidden>
+      <div class="lbl">Возрождение после смерти через</div>
+      <div class="chips" id="respawnChips"><button data-v="3">3 секунды</button><button data-v="5" class="on">5 секунд</button><button data-v="10">10 секунд</button></div>
+      <button id="bCreateGo" class="mbtn">Создать комнату</button>
+      <button class="mbtn back">Назад</button>
+    </div>
     <div id="status"></div>
+  </div>
+  <div id="mJoin" class="keypadBox" hidden>
+    <div class="lbl">Код комнаты</div>
+    <div id="codeCells"><i></i><i></i><i></i><i></i></div>
+    <div class="keys"><button>1</button><button>2</button><button>3</button><button>4</button><button>5</button><button>6</button><button>7</button><button>8</button><button>9</button><button class="del">Стереть</button><button>0</button><button class="go">Войти</button></div>
+    <button class="mbtn back">Назад</button>
   </div>
 </div>
 
@@ -169,16 +227,23 @@
   <div id="hint">Перезарядите оружие</div>
   <svg id="hitmark" viewBox="0 0 44 44"><line x1="6" y1="6" x2="16" y2="16"/><line x1="38" y1="6" x2="28" y2="16"/><line x1="6" y1="38" x2="16" y2="28"/><line x1="38" y1="38" x2="28" y2="28"/></svg>
   <div id="pop"><div class="t"></div><div class="n"></div></div>
+  <div id="duel"><div class="score">Вы <b class="me" id="sMe">0</b> : <b id="sOpp">0</b> Соперник</div><div id="oppHp"><i id="oppHpBar"></i></div><div id="room"></div></div>
+  <div id="myHp"><div class="t">Здоровье</div><div class="bar"><i id="myHpBar"></i></div></div>
+  <div id="dmgFlash"></div>
+  <div id="kill"><div class="t">Соперник убит</div><div class="n">+100</div></div>
+  <div id="death"><div class="t">Вы убиты</div><div class="n" id="deathN"></div></div>
   <div id="streak"><div class="k">Серия попаданий</div><div class="t"></div></div>
   <label id="haptic"><input type="checkbox" switch id="hapticSw"></label>
 </div>
 
+<script src="./vendor/peerjs/peerjs.min.js"></script>
 <script type="module">
+import { openRoom } from "./net.js?v=1";
 import { FilesetResolver, PoseLandmarker } from "./vendor/vision_bundle.mjs";
 import { createWeapons } from "./weapons3d.js?v=14";
 
 const $ = id => document.getElementById(id);
-const video = $("video"), statusEl = $("status"), startBtn = $("startBtn"), stage = $("stage");
+const video = $("video"), statusEl = $("status"), stage = $("stage");
 
 // оружие: скорострельность (мс между выстрелами), магазин, перезарядка, урон, отдача и разброс
 const WEAPONS = {
@@ -319,8 +384,10 @@ function drawVeins(){
 function setHurt(level){ hurt.className = level ? "l" + Math.min(3, level) : ""; }
 
 // ---------- запуск ----------
-startBtn.addEventListener("click", async () => {
-  startBtn.disabled = true;
+let starting = false;
+async function prepare(){
+  if (starting) return false;
+  starting = true; setMenuDisabled(true);
   try { if (document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen({ navigationUI: "hide" }); } catch (e) {}
   try { if (screen.orientation && screen.orientation.lock) await screen.orientation.lock("landscape"); } catch (e) {}
   const soundsReady = loadSounds();
@@ -330,8 +397,8 @@ startBtn.addEventListener("click", async () => {
     await video.play();
   } catch (e) {
     statusEl.textContent = "Нет доступа к камере. Разрешите камеру для этого сайта в настройках браузера и обновите страницу.";
-    startBtn.disabled = false;
-    return;
+    starting = false; setMenuDisabled(false);
+    return false;
   }
   statusEl.textContent = "Загружаю распознавание людей…";
   try {
@@ -345,13 +412,40 @@ startBtn.addEventListener("click", async () => {
     catch (e) { landmarker = await PoseLandmarker.createFromOptions(files, opts("CPU")); }
   } catch (e) {
     statusEl.textContent = "Не удалось загрузить распознавание. Обновите страницу.";
-    startBtn.disabled = false;
-    return;
+    starting = false; setMenuDisabled(false);
+    return false;
   }
   await soundsReady;
   unlockAudio();
-  enterGame();
+  return true;
+}
+function setMenuDisabled(v){ document.querySelectorAll("#start button").forEach(b => b.disabled = v); }
+function showPage(id){
+  ["mMain", "mCreate", "mJoin"].forEach(k => $(k).hidden = k !== id);
+  $("mTag").textContent = id === "mCreate" ? "Создание комнаты" : id === "mJoin" ? "Вход в комнату" : "Главное меню";
+  statusEl.textContent = "";
+}
+document.querySelectorAll("#start .back").forEach(b => b.addEventListener("click", () => showPage("mMain")));
+$("bSolo").addEventListener("click", async () => { if (await prepare()) enterGame(); });
+$("bCreate").addEventListener("click", () => showPage("mCreate"));
+$("bJoin").addEventListener("click", () => { code = ""; drawCode(); showPage("mJoin"); });
+document.querySelectorAll("#respawnChips button").forEach(b => b.addEventListener("click", () => {
+  document.querySelectorAll("#respawnChips button").forEach(x => x.classList.toggle("on", x === b)); respawnS = +b.dataset.v;
+}));
+$("bCreateGo").addEventListener("click", async () => {
+  if (await prepare()) { enterGame(); startPvp(true, String(1000 + Math.floor(Math.random() * 9000))); }
 });
+let code = "";
+function drawCode(){ [...$("codeCells").children].forEach((c, i) => c.textContent = code[i] || ""); }
+document.querySelectorAll("#mJoin .keys button").forEach(b => b.addEventListener("click", async () => {
+  if (b.classList.contains("del")) code = code.slice(0, -1);
+  else if (b.classList.contains("go")) {
+    if (code.length !== 4) { statusEl.textContent = "Введите четыре цифры кода"; return; }
+    if (await prepare()) { enterGame(); startPvp(false, code); }
+    return;
+  } else if (code.length < 4) code += b.textContent;
+  drawCode();
+}));
 function enterGame(){
   try { weapons = createWeapons($("gl3d")); } catch (e) { weapons = null; }
   $("start").style.display = "none";
@@ -401,6 +495,9 @@ function loop(now){
       lastResult = { poses: (r.landmarks || []).map(p => p.map(l => ({x:l.x, y:l.y, v:l.visibility ?? 1}))), at: now };
     } catch (e) {}
   }
+  regen(dt, now);
+  shake *= Math.pow(0.001, dt);
+  stage.style.transform = shake > 0.4 ? `translate(${(Math.random()-.5)*shake}px, ${(Math.random()-.5)*shake}px)` : "";
   if (reloading) $("reloadBar").style.width = Math.min(100, (now - reloadStart) / reloadMs * 100) + "%";
   if (weapons) try { weapons.update(dt, { aimX, aimY, ads }); } catch (e) { console.error(e); }
   drawSmoke(dt);
@@ -516,7 +613,7 @@ function pop(title, sub){
 const STREAKS = { 5: "Меткий огонь", 10: "Плотный огонь", 15: "Шквал огня", 20: "Неудержимый" };
 function setStreak(n){
   const was = streak; streak = n;
-  setHurt(n >= 15 ? 3 : n >= 10 ? 2 : n >= 5 ? 1 : 0);
+  if (mode === "solo") setHurt(n >= 15 ? 3 : n >= 10 ? 2 : n >= 5 ? 1 : 0);
   if (n > was && STREAKS[n]) {
     const s = $("streak"); s.querySelector(".t").textContent = `×${n} ${STREAKS[n]}`; restart(s, "show");
     restart($("flash"), "show");
@@ -549,7 +646,7 @@ function switchWeapon(){
 
 // ---------- выстрел ----------
 function shoot(now){
-  if (reloading) return;
+  if (reloading || !alive) return;
   if (ammo[wk] <= 0) { play("dry", 0.8); firing.clear(); updateAmmo(); return; }
   ammo[wk]--; shotN++;
   const m = Math.min(innerWidth, innerHeight);
@@ -581,6 +678,7 @@ function shoot(now){
     $("game").appendChild(dn); setTimeout(() => dn.remove(), 800);
     play("hitmark", head ? 1 : 0.8); ping(head);
     if (head) pop("Хедшот", `+${d}`);
+    if (mode === "pvp" && room && oppAlive) room.send({ t: "hit", d, head });
     setStreak(streak + 1);
   } else {
     miss++; $("miss").textContent = miss; bump("miss");
@@ -594,7 +692,7 @@ function shoot(now){
 const isButton = el => el && el.closest && el.closest("button");
 $("game").addEventListener("pointerdown", e => {
   e.preventDefault(); unlockAudio();
-  if (isButton(e.target)) return;
+  if (isButton(e.target) || !alive) return;
   if (!firing.size) { hapticTap(); nextShot = Math.max(nextShot, performance.now()); }
   firing.add(e.pointerId);
 });
@@ -611,7 +709,80 @@ btn("weapon", switchWeapon);
 document.addEventListener("gesturestart", e => e.preventDefault());
 document.addEventListener("contextmenu", e => e.preventDefault());
 document.addEventListener("visibilitychange", () => { if (document.hidden) firing.clear(); else { if (video.srcObject) video.play().catch(()=>{}); unlockAudio(); } });
-self.__test = { enterGame, setStreak, setHurt, shoot: () => shoot(performance.now()), switchWeapon, ads: v => { adsOn = v; }, pop };
+// ---------- комната: бой один на один ----------
+let mode = "solo", room = null, roomCode = "", isHost = false, respawnS = 5;
+let hp = 100, alive = true, lastDamage = 0, myKills = 0, myDeaths = 0, oppHp = 100, oppAlive = true, oppSeen = 0, lastHpSent = 0;
+function startPvp(host, c){
+  mode = "pvp"; isHost = host; roomCode = c; document.body.classList.add("pvp");
+  updateDuel(); setRoomLine("Подключение…", true);
+  room = openRoom({ code: c, host, onMessage: onNet, onStatus: onNetStatus });
+}
+function setRoomLine(t, warn){ const r = $("room"); r.textContent = t; r.classList.toggle("warn", !!warn); }
+function onNetStatus(st){
+  if (st === "online") { setRoomLine(`Комната ${roomCode} · соперник в сети`); sendHello(); }
+  else if (st === "waiting") setRoomLine(`Код комнаты ${roomCode} · ждём соперника`, true);
+  else if (st === "connecting") setRoomLine("Подключение…", true);
+  else if (st === "lost") setRoomLine("Связь с соперником потеряна, подключаюсь снова", true);
+  else if (st === "notfound") setRoomLine(`Комната ${roomCode} не найдена, проверьте код`, true);
+  else if (st === "neterror") setRoomLine("Нет связи с сервером комнат, проверьте интернет", true);
+  else if (st === "taken") { room.close(); startPvp(true, String(1000 + Math.floor(Math.random() * 9000))); }
+}
+function sendHello(){ if (room) room.send({ t: "hello", host: isHost, respawn: respawnS, hp: Math.round(hp), alive }); }
+function onNet(m){
+  if (!m || !m.t) return;
+  oppSeen = performance.now();
+  if (m.t === "full") { setRoomLine("Комната занята: в ней уже двое", true); room.close(); return; }
+  if (m.t === "hello") { if (m.host && !isHost) respawnS = m.respawn; oppHp = m.hp; oppAlive = m.alive; }
+  else if (m.t === "hit") takeHit(m.d, m.head);
+  else if (m.t === "hp") oppHp = m.hp;
+  else if (m.t === "dead") { oppAlive = false; oppHp = 0; myKills++; restart($("kill"), "show"); play("hitmark", 1); ping(true); haptic(80); }
+  else if (m.t === "alive") { oppAlive = true; oppHp = 100; }
+  updateDuel();
+}
+function updateDuel(){
+  $("sMe").textContent = myKills; $("sOpp").textContent = myDeaths;
+  $("oppHpBar").style.width = Math.max(0, oppHp) + "%";
+  const b = $("myHpBar"); b.style.width = Math.max(0, hp) + "%"; b.classList.toggle("low", hp < 35);
+}
+function hurtByHp(){ setHurt(!alive ? 3 : hp < 25 ? 3 : hp < 50 ? 2 : hp < 80 ? 1 : 0); }
+function takeHit(d, head){
+  if (!alive) return;
+  hp = Math.max(0, hp - d); lastDamage = performance.now();
+  restart($("dmgFlash"), "show"); play("hurt", 0.9); haptic(head ? 120 : 60);
+  shake = head ? 14 : 8;
+  hurtByHp(); updateDuel();
+  if (room) room.send({ t: "hp", hp: Math.round(hp) });
+  if (hp <= 0) die();
+}
+let deathTimer = null;
+function die(){
+  alive = false; myDeaths++; firing.clear(); adsOn = false; $("btnAds").classList.remove("on");
+  if (room) room.send({ t: "dead" });
+  hurtByHp(); updateDuel();
+  const end = performance.now() + respawnS * 1000;
+  $("death").classList.add("on");
+  const tick = () => {
+    const left = Math.ceil((end - performance.now()) / 1000);
+    if (left > 0) { $("deathN").innerHTML = `Возрождение через <b>${left}</b>`; deathTimer = setTimeout(tick, 200); }
+    else respawn();
+  };
+  tick();
+}
+function respawn(){
+  alive = true; hp = 100; lastDamage = 0;
+  cancelReload(); ammo.mp5 = WEAPONS.mp5.mag; ammo.ak = WEAPONS.ak.mag; updateAmmo();
+  $("death").classList.remove("on");
+  if (room) room.send({ t: "alive" });
+  hurtByHp(); updateDuel();
+}
+// здоровье восстанавливается, если 5 секунд не попадали
+function regen(dt, now){
+  if (mode !== "pvp" || !alive || hp >= 100 || now - lastDamage < 5000) return;
+  hp = Math.min(100, hp + 35 * dt); hurtByHp(); updateDuel();
+  if (now - lastHpSent > 300 && room) { lastHpSent = now; room.send({ t: "hp", hp: Math.round(hp) }); }
+}
+let shake = 0;
+self.__test = { enterGame, startPvp, takeHit, onNet, hitOpp: (d, head) => room && room.send({ t: "hit", d, head }), state: () => ({ hp, alive, myKills, myDeaths, oppHp, oppAlive, online: room && room.online, line: $("room").textContent }), setStreak, setHurt, shoot: () => shoot(performance.now()), switchWeapon, ads: v => { adsOn = v; }, pop };
 </script>
 </body>
 </html>
