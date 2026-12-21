@@ -8,7 +8,7 @@ import { RoomEnvironment } from "./vendor/three/RoomEnvironment.js";
 const CFG = {
   mp5: { x: 0.105, y: -0.078, z: -0.25, roll: -0.17, d: 1.3, eye: 0.13, s: 1 },
   ak:  { x: 0.11, y: -0.08, z: -0.3, roll: -0.16, d: 1.4, eye: 0.16, s: 1 },
-  pistol: { x: 0.1, y: -0.095, z: -0.32, roll: -0.1, d: 1.6, eye: 0.3, s: 1 },
+  pistol: { x: 0.075, y: -0.055, z: -0.3, roll: -0.25, d: 0.9, eye: 0.3, s: 1 },
 };
 const FOV = 42, ADS_ZOOM = 1.35;
 
@@ -234,7 +234,7 @@ export function createWeapons(canvas){
     const SH = 0.036;
     const m = new THREE.Group();
     const slide = new THREE.Group(); m.add(slide);
-    slide.add(extrude([[-0.088,0.003],[0.092,0.003],[0.095,0.008],[0.095,0.026],[0.09,0.03],[-0.084,0.03],[-0.088,0.026]], 0.024, 0.0018, M.park));
+    slide.add(extrude([[-0.088,0.003],[0.092,0.003],[0.095,0.008],[0.095,0.026],[0.09,0.03],[-0.084,0.03],[-0.088,0.026]], 0.024, 0.0018, M.paint));
     for (let i = 0; i < 7; i++) [-1, 1].forEach(s => slide.add(box(0.0008, 0.02, 0.0016, M.black, s*0.0128, 0.016, -0.08 + i*0.004)));   // насечка затвора
     slide.add(box(0.002, 0.011, 0.034, M.black, 0.0125, 0.022, 0.02));          // окно выброса
     slide.add(box(0.014, 0.006, 0.03, M.steelL, 0.003, 0.026, 0.02));           // казённик ствола в окне
