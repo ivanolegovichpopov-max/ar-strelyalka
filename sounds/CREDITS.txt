@@ -16,3 +16,8 @@
 Шрифты: Oswald и Old Standard TT (SIL Open Font License), fonts/.
 - pistol.mp3: "Glock 19X" by areniporgen — https://freesound.org/s/828786/ (CC0)
 - slide.mp3: "SIG Sauer P226 slide release" by areniporgen — https://freesound.org/s/711555/ (CC0)
+
+3D-модели оружия (models/):
+- ak47.glb: "AK-47" by taradavies — https://opengameart.org/content/ak-47-1 (CC0 1.0). Подготовка и текстуры — проект Operation Steel Tide (AetherRadar, MIT), https://github.com/AetherRadar/operation-steel-tide. Текстуры уменьшены.
+- mp5.glb: "MP5 Submachine Gun" by Rotuma — https://sketchfab.com/3d-models/a73b61932a0e4eecb5db5c63c158aa24 (CC BY 4.0, https://creativecommons.org/licenses/by/4.0/). Файл из проекта zugriff (birkmann), разделён на корпус и магазин.
+- deagle.glb: "Desert Eagle" by ELIZION — https://sketchfab.com/3d-models/desert-eagle-cabde59f5cf24effaf80536e35d04e95 (CC BY 4.0, https://creativecommons.org/licenses/by/4.0/). Текстуры уменьшены до 1024 px и сжаты в JPEG.

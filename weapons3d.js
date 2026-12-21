@@ -3,11 +3,24 @@
 // при прицеливании корень ставится прямо у глаза, и прицел смотрит ровно туда, куда летит пуля.
 import * as THREE from "./vendor/three/three.module.js";
 import { RoomEnvironment } from "./vendor/three/RoomEnvironment.js";
+import { GLTFLoader } from "./vendor/three/GLTFLoader.js";
+
+// готовые модели (лицензии в sounds/CREDITS.txt). R и F — точки целика и мушки, muzzle — дульный срез,
+// всё в координатах файла модели; s — масштаб до метров; flip — ствол в файле смотрит в −Z
+const MODELS = {
+  ak:     { url: "./models/ak47.glb",   s: 0.63, flip: true,  R: [0.0831, -0.53],  F: [0.0811, -1.08], muzzle: [0, 0.005, -1.135],
+            mag: /^Magazine$/, handle: /^ChargingHandle$/, port: [0.046, 0.032, -0.445], ht: 0.025, pt: 0.06,
+            hide: ["Suppressor", "SuppressorTip", "SpareMagazine", "OpticMount", "OpticRailAdapterGeometry", "OpticReticleAnchor", "OpticRailContact"] },
+  mp5:    { url: "./models/mp5.glb",    s: 1,    flip: true,  R: [0.181, -0.138],  F: [0.193, -0.49],  muzzle: [0, 0.125, -0.535],
+            mag: /^mag$/, port: [0.03, 0.15, -0.26], ht: 0, pt: 0 },
+  pistol: { url: "./models/deagle.glb", s: 0.01, flip: false, R: [26.22, -11.7],   F: [26.238, 9.74],  muzzle: [0, 24.14, 10.84],
+            mag: /^(Magazine_low|MagazineBase_low|BaseInside_low)$/, handle: /^(Slide_low|FrontSight_low|Safety_low|BoltMain_low)$/, port: [-1.2, 23.0, -5.5], ht: 0.022, pt: 0.022 },
+};
 
 // положение «от бедра» в пространстве камеры (метры) и расстояние до глаза при прицеливании
 const CFG = {
   mp5: { x: 0.105, y: -0.078, z: -0.25, roll: -0.17, d: 1.3, eye: 0.13, s: 1 },
-  ak:  { x: 0.11, y: -0.08, z: -0.3, roll: -0.16, d: 1.4, eye: 0.16, s: 1 },
+  ak:  { x: 0.11, y: -0.08, z: -0.3, roll: -0.16, d: 1.4, eye: 0.2, s: 1 },
   pistol: { x: 0.075, y: -0.055, z: -0.3, roll: -0.25, d: 0.9, eye: 0.3, s: 1 },
 };
 const FOV = 42, ADS_ZOOM = 1.35;
@@ -384,7 +397,8 @@ export function createWeapons(canvas){
     const cs = casings[caseI++ % casings.length];
     guns[cur].port.getWorldPosition(tmp); camera.worldToLocal(tmp); cs.m.position.copy(tmp);
     root.getWorldQuaternion(q);
-    cs.v.set(0.9 + Math.random()*0.5, 0.7 + Math.random()*0.5, -0.1 - Math.random()*0.2).applyQuaternion(q);
+    const side = guns[cur].loaded ? -1 : 1;
+    cs.v.set(side * (0.9 + Math.random()*0.5), 0.7 + Math.random()*0.5, -0.1 - Math.random()*0.2).applyQuaternion(q);
     cs.r.set(20 + Math.random()*20, 10 + Math.random()*20, 0); cs.t = 0; cs.m.visible = true;
   }
   function reload(ms){ reloadDur = ms / 1000; reloadT = 0; }
@@ -393,7 +407,45 @@ export function createWeapons(canvas){
     guns[cur].muzzle.getWorldPosition(tmp); tmp.project(camera);
     return { x: (tmp.x + 1) / 2 * W, y: (1 - tmp.y) / 2 * H };
   }
-  return { update, fire, reload, switchTo, setInitial, muzzleScreen, get current(){ return next || cur; }, zoom: () => lerp(1, ADS_ZOOM, ads) };
+  // ---------- готовые модели: грузятся в фоне и заменяют собранные из примитивов ----------
+  const loader = new GLTFLoader();
+  function fromGltf(scene, d){
+    const G = new THREE.Group(), pivot = new THREE.Group(); G.add(pivot); pivot.add(scene);
+    const k = d.flip ? -1 : 1, P = (x, y, z) => new THREE.Vector3(k * x * d.s, y * d.s, k * z * d.s);
+    scene.scale.setScalar(d.s); if (d.flip) scene.rotation.y = Math.PI;
+    const R = P(0, d.R[0], d.R[1]), F = P(0, d.F[0], d.F[1]);
+    scene.position.set(0, -R.y, -R.z);
+    pivot.rotation.x = Math.atan2(F.y - R.y, F.z - R.z);   // линия прицела строго вдоль +Z
+    (d.hide || []).forEach(n => { const o = scene.getObjectByName(n); if (o) o.visible = false; });
+    scene.traverse(o => { if (o.isMesh) { o.frustumCulled = false; if (o.material) { o.material.envMapIntensity = 1; } } });
+    G.updateMatrixWorld(true);
+    const point = (x, y, z) => { const o = new THREE.Object3D(); o.position.set(x, y, z); scene.add(o); G.updateMatrixWorld(true); G.attach(o); o.scale.setScalar(1); o.quaternion.identity(); return o; };
+    const group = re => {
+      if (!re) return null;
+      const g = new THREE.Group(); G.add(g); G.updateMatrixWorld(true);
+      const hits = []; scene.traverse(o => { if (re.test(o.name)) hits.push(o); });
+      hits.filter(o => { for (let p = o.parent; p; p = p.parent) if (hits.includes(p)) return false; return true; }).forEach(o => g.attach(o));
+      return g;
+    };
+    return { group: G, SH: 0, rearZ: 0, muzzle: point(...d.muzzle), port: point(...d.port), mag: group(d.mag), handle: group(d.handle), h0: 0, ht: d.ht, pt: d.pt, loaded: true };
+  }
+  function loadModels(keys){
+    return Promise.all(keys.map(key => new Promise(ok => {
+      const d = MODELS[key]; if (!d || (guns[key] && guns[key].loaded)) return ok();
+      loader.load(d.url + "?v=1", gl => {
+        try {
+          const g = fromGltf(gl.scene, d), old = guns[key];
+          g.group.visible = false; holder.add(g.group);
+          guns[key] = g;
+          if (old) { holder.remove(old.group); }
+          if (cur === key && !next) { g.group.visible = true; attachFlash(); }
+        } catch (e) { console.error(e); }
+        ok();
+      }, undefined, () => ok());
+    })));
+  }
+
+  return { update, fire, reload, switchTo, setInitial, muzzleScreen, loadModels, get current(){ return next || cur; }, zoom: () => lerp(1, ADS_ZOOM, ads) };
 }
 
 // ---------- текстуры ----------

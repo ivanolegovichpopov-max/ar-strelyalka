@@ -184,7 +184,7 @@
   <div class="menu">
     <div class="tag" id="mTag">Главное меню</div>
     <h1>AR‑стрелялка</h1>
-    <div class="sub">Автоматы MP5 и АК‑74 · камера телефона</div>
+    <div class="sub">АК‑47, MP5 и Desert Eagle · камера телефона</div>
     <div id="mMain" class="page">
       <button id="bSolo" class="mbtn">Одиночная игра</button>
       <button id="bCreate" class="mbtn">Создать комнату</button>
@@ -198,9 +198,9 @@
       <button class="mbtn back">Назад</button>
     </div>
     <div id="mWeapon" class="page" hidden>
-      <div class="lbl">Основное оружие. Второе оружие у всех: пистолет</div>
+      <div class="lbl">Основное оружие. Второе у всех: пистолет Desert Eagle</div>
       <div class="wpick">
-        <button data-w="ak"><b>АК‑74</b><span>Урон 34, в голову 65</span><span>600 выстрелов в минуту</span></button>
+        <button data-w="ak"><b>АК‑47</b><span>Урон 34, в голову 65</span><span>600 выстрелов в минуту</span></button>
         <button data-w="mp5"><b>MP5</b><span>Урон 20, в голову 40</span><span>800 выстрелов в минуту</span></button>
       </div>
       <button class="mbtn back">Назад</button>
@@ -247,7 +247,7 @@
     <div class="name" id="wName">MP5</div>
     <div class="ammo"><b id="ammoN">30</b></div>
     <div id="bullets"></div>
-    <span class="sw" id="swLabel">Сменить на пистолет</span>
+    <span class="sw" id="swLabel">Сменить оружие</span>
   </button>
 
   <div id="reloadBox">Перезарядка<div class="bar"><i id="reloadBar"></i></div></div>
@@ -267,7 +267,7 @@
 <script type="module">
 import { openRoom } from "./net.js?v=1";
 import { FilesetResolver, PoseLandmarker } from "./vendor/vision_bundle.mjs";
-import { createWeapons } from "./weapons3d.js?v=16";
+import { createWeapons } from "./weapons3d.js?v=17";
 
 const $ = id => document.getElementById(id);
 const video = $("video"), statusEl = $("status"), stage = $("stage");
@@ -275,8 +275,8 @@ const video = $("video"), statusEl = $("status"), stage = $("stage");
 // оружие: скорострельность (мс между выстрелами), магазин, перезарядка, урон, отдача и разброс
 const WEAPONS = {
   mp5: { name: "MP5",   gap: 75,  mag: 30, reload: 2300, dmg: { head: 40, body: 20 }, climb: 0.006, side: 0.004, hip: 0.035, bloom: 0.005, shots: ["mp5_1","mp5_2","mp5_3","mp5_4"], vol: 0.9 },
-  ak:  { name: "АК‑74", gap: 100, mag: 30, reload: 2600, dmg: { head: 65, body: 34 }, climb: 0.011, side: 0.006, hip: 0.045, bloom: 0.007, shots: ["ak1","ak2","ak3","ak4"],         vol: 1 },
-  pistol: { name: "Пистолет", gap: 140, semi: true, mag: 15, reload: 1700, dmg: { head: 50, body: 20 }, climb: 0.016, side: 0.004, hip: 0.028, bloom: 0.006, shots: ["pistol"], vol: 0.95, rack: "slide" },
+  ak:  { name: "АК‑47", gap: 100, mag: 30, reload: 2600, dmg: { head: 65, body: 34 }, climb: 0.011, side: 0.006, hip: 0.045, bloom: 0.007, shots: ["ak1","ak2","ak3","ak4"],         vol: 1 },
+  pistol: { name: "Desert Eagle", gap: 260, semi: true, mag: 7, reload: 1800, dmg: { head: 70, body: 32 }, climb: 0.024, side: 0.005, hip: 0.03, bloom: 0.008, shots: ["pistol"], vol: 0.95, rack: "slide" },
 };
 let primary = "ak";
 let wk = "mp5", W = WEAPONS[wk];
@@ -485,7 +485,7 @@ document.querySelectorAll("#mJoin .keys button").forEach(b => b.addEventListener
 }));
 function enterGame(){
   wk = primary; W = WEAPONS[wk];
-  try { weapons = createWeapons($("gl3d")); weapons.setInitial(wk); } catch (e) { weapons = null; }
+  try { weapons = createWeapons($("gl3d")); weapons.setInitial(wk); weapons.loadModels([primary, "pistol"]); } catch (e) { weapons = null; }
   $("start").style.display = "none";
   $("game").style.display = "block";
   document.body.classList.add("playing");
@@ -671,7 +671,7 @@ function buildBullets(){ $("bullets").innerHTML = "<i></i>".repeat(W.mag); $("bu
 function updateAmmo(){
   const a = ammo[wk];
   $("wName").textContent = W.name;
-  $("swLabel").textContent = "Сменить на " + (wk === "pistol" ? WEAPONS[primary].name : "пистолет");
+  $("swLabel").textContent = "Сменить на " + (wk === "pistol" ? WEAPONS[primary].name : WEAPONS.pistol.name);
   const n = $("ammoN"); n.textContent = a; n.classList.toggle("low", a <= W.mag * 0.2);
   const bs = $("bullets").children;
   if (bs.length !== W.mag) buildBullets();
