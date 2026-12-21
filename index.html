@@ -22,7 +22,7 @@
   *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
   html,body{height:100%;background:#000;color:var(--w);font-family:"Oswald","Arial Narrow",Arial,sans-serif;overflow:hidden;overscroll-behavior:none;touch-action:none}
   #stage{position:fixed;inset:0;will-change:transform}
-  #video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000;transform:scale(1.04);transform-origin:50% 50%}
+  #video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000;transform:scale(1);transform-origin:50% 50%}
 
   /* меню */
   .screen{position:fixed;inset:0;display:flex;align-items:center;justify-content:flex-start;gap:24px;padding:24px calc(24px + var(--sl));z-index:20;background:
@@ -288,7 +288,7 @@ let recX = 0, recY = 0;           // отдача уводит точку при
 let headN = 0, bodyN = 0, dmg = 0, miss = 0, streak = 0;
 let landmarker = null, lastResult = null, lastVideoTime = -1, lastDetect = 0;
 let weapons = null, audio = null, sfx = {}, master = null, keepAlive = null;
-let videoScale = 1.04;
+let videoScale = 1;
 
 // ---------- вибрация ----------
 const hapticLabel = $("haptic");
@@ -352,8 +352,8 @@ function ping(head){
 
 // ---------- камера: самая широкая задняя ----------
 async function openCamera(){
-  const portrait = innerHeight >= innerWidth;
-  const base = { aspectRatio: { ideal: portrait ? 9/16 : 16/9 }, width: { ideal: portrait ? 720 : 1280 }, height: { ideal: portrait ? 1280 : 720 } };
+  // игра горизонтальная: просим горизонтальный кадр, иначе вертикальный кадр обрезается и выглядит приближенным
+  const base = { width: { ideal: 1920 }, height: { ideal: 1080 }, aspectRatio: { ideal: 16/9 } };
   const gum = v => navigator.mediaDevices.getUserMedia({ audio: false, video: v });
   let stream = await gum({ ...base, facingMode: { ideal: "environment" } });
   try {
@@ -372,6 +372,23 @@ async function openCamera(){
   } catch (e) {}
   return stream;
 }
+
+// если кадр камеры вертикальный, а экран горизонтальный (телефон повернули после запуска), открываем камеру заново
+let camFixT = null, camReopening = false;
+function checkCameraOrientation(){
+  clearTimeout(camFixT);
+  camFixT = setTimeout(async () => {
+    if (camReopening || !video.srcObject || !video.videoWidth) return;
+    const vLand = video.videoWidth >= video.videoHeight, sLand = innerWidth >= innerHeight;
+    if (vLand === sLand || !sLand) return;
+    camReopening = true;
+    try { video.srcObject.getTracks().forEach(t => t.stop()); video.srcObject = await openCamera(); await video.play(); } catch (e) {}
+    camReopening = false;
+  }, 700);
+}
+addEventListener("resize", checkCameraOrientation);
+video.addEventListener("loadedmetadata", checkCameraOrientation);
+video.addEventListener("resize", checkCameraOrientation);
 
 // ---------- красный экран с венами ----------
 const hurt = $("hurt");
@@ -513,7 +530,7 @@ function loop(now){
   ads += ((adsOn && !reloading ? 1 : 0) - ads) * Math.min(1, dt / 0.06);
   if (Math.abs(ads - (adsOn ? 1 : 0)) < 0.002) ads = adsOn && !reloading ? 1 : 0;
   const zoom = 1 + 0.35 * ads;
-  const vs = 1.04 * zoom;
+  const vs = zoom;
   if (Math.abs(vs - videoScale) > 0.001) { videoScale = vs; video.style.transform = `scale(${vs})`; }
 
   // отдача возвращается к центру, быстрее когда не стреляем
