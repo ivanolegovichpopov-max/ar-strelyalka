@@ -400,7 +400,7 @@ function loop(now){
     } catch (e) {}
   }
   if (reloading) $("reloadBar").style.width = Math.min(100, (now - reloadStart) / reloadMs * 100) + "%";
-  if (weapons) weapons.update(dt, { aimX, aimY, ads });
+  if (weapons) try { weapons.update(dt, { aimX, aimY, ads }); } catch (e) { console.error(e); }
   drawSmoke(dt);
   requestAnimationFrame(loop);
 }

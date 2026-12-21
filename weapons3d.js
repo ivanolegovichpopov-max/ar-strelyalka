@@ -140,7 +140,7 @@ export function createWeapons(canvas){
     // точки
     const muzzle = new THREE.Object3D(); muzzle.position.set(0, 0, 0.39); m.add(muzzle);
     const port = new THREE.Object3D(); port.position.set(0.024, 0.008, 0.075); m.add(port);
-    return { group: m, SH, rearZ: -0.07, muzzle, port, ...parts, rate: 75, mag: 30 };
+    return { group: m, SH, rearZ: -0.07, muzzle, port, ...parts, rate: 75 };
   }
 
   // ---------- АК-74 ----------
@@ -201,7 +201,7 @@ export function createWeapons(canvas){
     m.add(extrude([[-0.15,0.01],[-0.46,-0.01],[-0.46,-0.12],[-0.36,-0.1],[-0.15,-0.034]], 0.034, 0.004, M.plum));
     const muzzle = new THREE.Object3D(); muzzle.position.set(0, 0, 0.585); m.add(muzzle);
     const port = new THREE.Object3D(); port.position.set(0.02, 0.006, 0.03); m.add(port);
-    return { group: m, SH, rearZ: 0.137, muzzle, port, ...parts, rate: 100, mag: 30 };
+    return { group: m, SH, rearZ: 0.137, muzzle, port, ...parts, rate: 100 };
   }
 
   const guns = { mp5: buildMP5(), ak: buildAK() };
