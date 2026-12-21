@@ -49,10 +49,10 @@
 
   /* красный экран с венами */
   #hurt{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:2;opacity:0;transition:opacity .35s}
-  #hurt.l1{opacity:.55;animation:beat 1.1s ease-in-out infinite}
-  #hurt.l2{opacity:.8;animation:beat .85s ease-in-out infinite}
-  #hurt.l3{opacity:1;animation:beat .6s ease-in-out infinite}
-  @keyframes beat{0%,100%{filter:brightness(1)}15%{filter:brightness(1.5)}30%{filter:brightness(1.05)}45%{filter:brightness(1.3)}}
+  #hurt.l1{--o:.5;animation:beat 1.1s ease-in-out infinite}
+  #hurt.l2{--o:.75;animation:beat .85s ease-in-out infinite}
+  #hurt.l3{--o:1;animation:beat .6s ease-in-out infinite}
+  @keyframes beat{0%,100%{opacity:calc(var(--o) * .75)}15%{opacity:var(--o)}30%{opacity:calc(var(--o) * .8)}45%{opacity:calc(var(--o) * .95)}}
 
   /* верхняя строка: счёт */
   #stats{position:fixed;top:calc(env(safe-area-inset-top) + 8px);left:calc(12px + var(--sl));display:flex;gap:2px;z-index:5;pointer-events:none}
@@ -291,8 +291,10 @@ function drawVeins(){
   rg.addColorStop(0, "rgba(120,0,0,0)"); rg.addColorStop(0.55, "rgba(140,6,4,.3)"); rg.addColorStop(0.85, "rgba(120,2,2,.7)"); rg.addColorStop(1, "rgba(70,0,0,.95)");
   g.fillStyle = rg; g.fillRect(0, 0, w, h);
   // вены: тонкие тёмные прожилки у краёв, ветвятся и сходят на нет к центру
-  g.filter = "blur(0.7px)";
-  const vein = (x, y, a, len, wd, depth) => {
+  // вены рисуем отдельно и размываем одним проходом
+  const vc = document.createElement("canvas"); vc.width = hurt.width; vc.height = hurt.height;
+  const outG = g; { const g2 = vc.getContext("2d"); g2.setTransform(dpr, 0, 0, dpr, 0, 0); var gv = g2; }
+  const vein = (x, y, a, len, wd, depth) => { const g = gv;
     let px = x, py = y;
     g.lineCap = "round";
     const steps = Math.max(3, len / 6 | 0);
@@ -312,7 +314,7 @@ function drawVeins(){
     const a = Math.atan2(h/2 - y, w/2 - x) + (Math.random() - 0.5) * 1.1;
     vein(x, y, a, m * (0.07 + Math.random() * 0.12), 1.2 + Math.random() * 1.8, 0);
   }
-  g.filter = "none";
+  outG.setTransform(1, 0, 0, 1, 0, 0); outG.filter = "blur(1px)"; outG.drawImage(vc, 0, 0); outG.filter = "none";
 }
 function setHurt(level){ hurt.className = level ? "l" + Math.min(3, level) : ""; }
 
