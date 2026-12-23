@@ -1,6 +1,6 @@
 Звуки (все под лицензией CC0 1.0, общественное достояние, кроме casings.mp3):
 - ak1-4.mp3: "ak 47 - burst.mp3" by ninebilly — https://freesound.org/people/ninebilly/sounds/520935/
-- mp5_1-4.mp3, magout.mp3, magin.mp3: "Colt SMG - Firing, Handling" by hyperix6 — https://freesound.org/people/hyperix6/sounds/676588/
+- magout.mp3, magin.mp3: "Colt SMG - Firing, Handling" by hyperix6 — https://freesound.org/people/hyperix6/sounds/676588/
 - bolt.mp3: "guncock.wav" by j1987 — https://freesound.org/s/107793/
 - dry.mp3: "Dry Fire" by brianhanson2nd — https://freesound.org/people/brianhanson2nd/sounds/171211/
 - hitmark.mp3: "Hitmarker Sound Effect" by User391915396 — https://freesound.org/s/570335/
@@ -11,13 +11,25 @@
 - casings.mp3 (смесь, CC BY 4.0): "Firearm Casing Bounce 1" by DrinkingWindGames — https://freesound.org/people/DrinkingWindGames/sounds/678882/
   и "Bullet Casing On Concrete 2" by CodyGudmundsen (SmartWentCody) — https://freesound.org/people/SmartWentCody/sounds/179005/
 Файлы обрезаны и перекодированы в MP3.
-3D: three.js (MIT, vendor/three/LICENSE). Модели оружия собраны в коде.
+3D: three.js (MIT, vendor/three/LICENSE), декодер meshoptimizer (MIT).
 Связь в комнате: PeerJS (MIT, vendor/peerjs/LICENSE), открытый сервер знакомства 0.peerjs.com.
 Шрифты: Oswald и Old Standard TT (SIL Open Font License), fonts/.
 - pistol.mp3: "Glock 19X" by areniporgen — https://freesound.org/s/828786/ (CC0)
 - slide.mp3: "SIG Sauer P226 slide release" by areniporgen — https://freesound.org/s/711555/ (CC0)
 
-3D-модели оружия (models/):
-- ak47.glb: "AK-47" by taradavies — https://opengameart.org/content/ak-47-1 (CC0 1.0). Подготовка и текстуры — проект Operation Steel Tide (AetherRadar, MIT), https://github.com/AetherRadar/operation-steel-tide. Текстуры уменьшены.
-- mp5.glb: "MP5 Submachine Gun" by Rotuma — https://sketchfab.com/3d-models/a73b61932a0e4eecb5db5c63c158aa24 (CC BY 4.0, https://creativecommons.org/licenses/by/4.0/). Файл из проекта zugriff (birkmann), разделён на корпус и магазин.
-- deagle.glb: "Desert Eagle" by ELIZION — https://sketchfab.com/3d-models/desert-eagle-cabde59f5cf24effaf80536e35d04e95 (CC BY 4.0, https://creativecommons.org/licenses/by/4.0/). Текстуры уменьшены до 1024 px и сжаты в JPEG.
+- m4_1-4.mp3 (AR-15), ump_1-4.mp3 (Carl Gustav M45), p90_1-4.mp3 (PPSh), lmg_1-4.mp3 (AK-47, ниже по тону), sniper_1-2.mp3 (Savage 10 .300 Blackout, Tikka), shotgun_1-2.mp3 (Mossberg, Nova):
+  Free Firearm Sound Library by Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney (CC0 1.0), зеркало https://github.com/buddingmonkey/FreeFirearmsSFXLibrary
+- z_groan1-4.mp3, z_attack1-2.mp3, z_death1-2.mp3: "Zombies Sound Pack" by artisticdude — https://opengameart.org/content/zombies-sound-pack (CC0 1.0)
+
+3D-модели (models/). Модели под CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/) изменены для игры: оси, масштаб, сжатие текстур.
+Модели оружия AK-74, M4A1, P90, L115A3, SPAS-12, M249 и коллиматор взяты в подготовленном виде из проекта PROTOCOL SEVEN (https://github.com/pinchasVaknin/protocol-seven).
+- ak74.glb: "AK-74 Pack (game asset)" by Armored Wave — https://sketchfab.com/3d-models/ak-74-pack-game-asset-29978f495f824173b44a3ba40cb8ebd8 (CC BY 4.0)
+- reddot.glb (коллиматорный прицел): из того же "AK-74 Pack (game asset)" by Armored Wave (CC BY 4.0)
+- m4a1.glb: "Free - M4 Modular Kit Gun" by Karnaval — https://sketchfab.com/3d-models/free-m4-modular-kit-gun-1665416c071747bb9c20aa652849b579 (CC BY 4.0)
+- p90.glb: "Modular P90 Tactical" by doomsentinel — https://sketchfab.com/3d-models/modular-p90-tactical-080897fc0366455884b1a916684313fe (CC BY 4.0)
+- l115a3.glb: "L115A3" by Mortavex — https://sketchfab.com/3d-models/l115a3-3b732b97c72440229c17b78e565f965e (CC BY 4.0)
+- spas12.glb: "Spas 12" by Luiz Bueno — https://sketchfab.com/3d-models/spas-12-614140daf5e4467fa0e36b6c23d70621 (CC BY 4.0)
+- m249.glb: "LMG" by DJMaesen — https://sketchfab.com/3d-models/lmg-8c24d7374ea64bdab1c30f49c69d5ed8 (CC BY 4.0)
+- ump45.glb: "fps animated smg" by DJMaesen — https://sketchfab.com/3d-models/fps-animated-smg-ea3dad7478624495a5a46f40127b0579 (CC BY 4.0). Подготовка — проект Operation Steel Tide (AetherRadar), https://github.com/AetherRadar/operation-steel-tide. Текстуры уменьшены до 1024 px.
+- deagle.glb: "Desert Eagle" by ELIZION — https://sketchfab.com/3d-models/desert-eagle-cabde59f5cf24effaf80536e35d04e95 (CC BY 4.0). Текстуры уменьшены до 1024 px и сжаты в JPEG.
+- zombie.glb: "Zombie Hazmat" by LxNazarov — https://sketchfab.com/3d-models/zombie-hazmat-49b3b4307f6a4d2386fdb02354158d04 (CC BY 4.0). Сжатая версия из проекта tokenblaster.lol (b0ase), https://github.com/b0ase/tokenblaster.lol.
