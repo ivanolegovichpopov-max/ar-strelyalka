@@ -185,6 +185,15 @@
   #zgyro.on{display:flex}
   #zgyro .t{font-size:13px;letter-spacing:1px;color:var(--w);text-shadow:0 1px 3px #000;max-width:420px}
   #zgyro button{font-family:inherit;font-size:15px;letter-spacing:2px;text-transform:uppercase;color:var(--y);border:1px solid var(--y);background:rgba(0,0,0,.55);padding:7px 14px}
+  /* определение высоты над полом в зомби-режиме */
+  #calib{position:fixed;inset:0;z-index:11;display:none;flex-direction:column;align-items:center;justify-content:flex-end;padding-bottom:calc(env(safe-area-inset-bottom) + 16px);gap:8px;text-align:center;pointer-events:none}
+  #calib.on{display:flex}
+  #calib .dot{position:fixed;left:50%;top:50%;width:26px;height:26px;margin:-13px 0 0 -13px;border:2px solid var(--y);border-radius:50%;box-shadow:0 0 0 1px #000}
+  #calib .dot::after{content:"";position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px 0 0 -2px;border-radius:50%;background:var(--y)}
+  #calib .t{font-size:16px;letter-spacing:1px;color:var(--w);text-shadow:0 1px 4px #000;max-width:520px;background:rgba(0,0,0,.45);padding:6px 12px}
+  #calib .row{display:flex;gap:8px;pointer-events:auto}
+  #calib button{font-family:inherit;font-size:16px;letter-spacing:2px;text-transform:uppercase;color:var(--w);border:1px solid rgba(255,255,255,.5);background:rgba(0,0,0,.55);padding:8px 16px}
+  #calib button.go{color:var(--y);border-color:var(--y)}
   /* оптический прицел */
   #scope{position:fixed;inset:0;z-index:2;pointer-events:none;display:none;
     background:radial-gradient(circle at 50% 50%,rgba(0,0,0,0) 0,rgba(0,0,0,0) calc(min(46vh,46vw) - 3px),#000 min(46vh,46vw))}
@@ -287,6 +296,7 @@
   <div id="kill"><div class="t">Соперник убит</div><div class="n">+100</div></div>
   <div id="death"><div class="t">Вы убиты</div><div class="n" id="deathN"></div></div>
   <div id="scope"><i></i></div>
+  <div id="calib"><div class="dot"></div><div class="t">Наведите кружок на пол в двух шагах перед собой и нажмите «Готово». Так зомби встанут на ваш пол в настоящий рост.</div><div class="row"><button class="go" id="bCalib">Готово</button><button id="bCalibSkip">Пропустить</button></div></div>
   <div id="zgyro"><div class="t" id="zgyroT">Датчик поворота выключен, поэтому зомби не остаются на своих местах, когда вы поворачиваетесь.</div><button id="bGyro">Включить датчик поворота</button></div>
   <div id="pause"><div class="t" id="pauseT">Пауза</div><button class="mbtn" id="bResume">Продолжить</button><button class="mbtn" id="bRestart">Пересоздать игру</button><button class="mbtn" id="bExit">Выйти из игры</button></div>
   <div id="over"><div class="t">Вы погибли</div><div class="n" id="overN"></div><button class="mbtn" id="bAgain">Играть снова</button><button class="mbtn" id="bExit2">Выйти из игры</button></div>
@@ -298,8 +308,8 @@
 <script type="module">
 import { openRoom } from "./net.js?v=1";
 import { FilesetResolver, PoseLandmarker } from "./vendor/vision_bundle.mjs";
-import { createWeapons } from "./weapons3d.js?v=20";
-import { createZombies } from "./zombies.js?v=2";
+import { createWeapons } from "./weapons3d.js?v=21";
+import { createZombies } from "./zombies.js?v=3";
 
 const $ = id => document.getElementById(id);
 const video = $("video"), statusEl = $("status"), stage = $("stage");
@@ -394,11 +404,31 @@ function ping(head){
 }
 
 // ---------- камера: самая широкая задняя ----------
+// в зомби-режиме нужна основная камера (1x): под её угол обзора подогнан 3D-мир, иначе зомби «плывут» при повороте
+let camKind = "", camUltra = false;
 async function openCamera(){
   // игра горизонтальная: просим горизонтальный кадр, иначе вертикальный кадр обрезается и выглядит приближенным
   const base = { width: { ideal: 1920 }, height: { ideal: 1080 }, aspectRatio: { ideal: 16/9 } };
   const gum = v => navigator.mediaDevices.getUserMedia({ audio: false, video: v });
   let stream = await gum({ ...base, facingMode: { ideal: "environment" } });
+  camKind = mode === "zombie" ? "main" : "wide"; camUltra = false;
+  const label = () => (stream.getVideoTracks()[0] || {}).label || "";
+  if (camKind === "main") {
+    try {
+      const cams = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === "videoinput");
+      const main = cams.find(d => /^(back camera|задняя камера)$/i.test(d.label.trim())) || cams.find(d => /back|задн|rear|environment/i.test(d.label) && !/ultra|wide|tele|dual|triple|сверх|ультра|теле|двойн|тройн/i.test(d.label));
+      const cur = stream.getVideoTracks()[0].getSettings().deviceId;
+      if (main && main.deviceId !== cur) {
+        stream.getTracks().forEach(t => t.stop());
+        try { stream = await gum({ ...base, deviceId: { exact: main.deviceId } }); }
+        catch (e) { stream = await gum({ ...base, facingMode: { ideal: "environment" } }); }
+      }
+      const tr = stream.getVideoTracks()[0], caps = tr.getCapabilities ? tr.getCapabilities() : {};
+      if (caps.zoom && (tr.getSettings().zoom || 1) !== 1 && caps.zoom.min <= 1 && caps.zoom.max >= 1) await tr.applyConstraints({ advanced: [{ zoom: 1 }] });
+    } catch (e) {}
+    camUltra = /ultra|сверх|ультра/i.test(label());
+    return stream;
+  }
   try {
     const cams = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === "videoinput");
     const wide = cams.find(d => /ultra ?wide|сверхширок|ультраширок/i.test(d.label));
@@ -486,6 +516,7 @@ async function prepare(){
   try { if (screen.orientation && screen.orientation.lock) await screen.orientation.lock("landscape"); } catch (e) {}
   const soundsReady = loadSounds();
   const fail = t => { statusEl.textContent = t; starting = false; setMenuDisabled(false); return false; };
+  if (video.srcObject && video.srcObject.active && camKind !== (mode === "zombie" ? "main" : "wide")) { video.srcObject.getTracks().forEach(t => t.stop()); video.srcObject = null; }
   if (!video.srcObject || !video.srcObject.active) {
     statusEl.textContent = "Включаю камеру…";
     try { video.srcObject = await openCamera(); await video.play(); }
@@ -592,7 +623,7 @@ function exitGame(){
   playing = false; paused = false;
   if (room) { try { room.close(); } catch (e) {} room = null; }
   if (zombies) zombies.stop();
-  $("zgyro").classList.remove("on");
+  $("zgyro").classList.remove("on"); $("calib").classList.remove("on"); zCalibrated = false;
   if (weapons) weapons.setWorld(false);
   clearTimeout(deathTimer); cancelReload(); firing.clear();
   try { video.srcObject && video.srcObject.getTracks().forEach(t => t.stop()); } catch (e) {} video.srcObject = null;
@@ -666,7 +697,8 @@ function loop(now){
   shake *= Math.pow(0.001, dt);
   stage.style.transform = shake > 0.4 ? `translate(${(Math.random()-.5)*shake}px, ${(Math.random()-.5)*shake}px)` : "";
   if (reloading) $("reloadBar").style.width = Math.min(100, (now - reloadStart) / reloadMs * 100) + "%";
-  if (mode === "zombie" && zombies) { zombies.running = run && alive; zombies.update(run ? dt : 0); zGyroT += dt; $("zgyro").classList.toggle("on", !zombies.gyro && zGyroT > 2.5); }
+  if (weapons && mode === "zombie") weapons.setWorldFov(worldFov());
+  if (mode === "zombie" && zombies) { zombies.running = run && alive && !$("calib").classList.contains("on"); zombies.update(run ? dt : 0); zGyroT += dt; $("zgyro").classList.toggle("on", !zombies.gyro && zGyroT > 2.5); }
   if (weapons) try { weapons.update(dt, { aimX, aimY, ads }); $("scope").classList.toggle("on", weapons.scoped()); } catch (e) { console.error(e); }
   drawSmoke(dt);
   if (mode === "zombie" && zombies) zombies.drawArrows(ctx);
@@ -915,7 +947,7 @@ function shoot(now){
 const isButton = el => el && el.closest && el.closest("button");
 $("game").addEventListener("pointerdown", e => {
   e.preventDefault(); unlockAudio();
-  if (isButton(e.target) || !alive || paused || $("pause").classList.contains("on")) return;
+  if (isButton(e.target) || !alive || paused || $("pause").classList.contains("on") || $("calib").classList.contains("on")) return;
   const now = performance.now();
   if (W.semi) { hapticTap(); if (now >= nextShot) { nextShot = now + W.gap; shoot(now); } return; }
   if (!firing.size) { hapticTap(); nextShot = Math.max(nextShot, now); }
@@ -1009,6 +1041,13 @@ function regen(dt, now){
 
 // ---------- зомби ----------
 let zGyroT = 0;
+// угол обзора 3D-мира под видимую часть кадра камеры: основная камера телефона снимает видео примерно на 64° по ширине
+function worldFov(){
+  const h = (self.__zfov || (camUltra ? 100 : 64)) * Math.PI / 180;
+  const va = video.videoWidth && video.videoHeight ? video.videoWidth / video.videoHeight : 16 / 9, sa = innerWidth / innerHeight;
+  const t = sa >= va ? Math.tan(h / 2) / sa : Math.tan(h / 2) / va;
+  return 2 * Math.atan(t) * 180 / Math.PI;
+}
 $("bGyro").addEventListener("click", () => {
   const ask = window.DeviceOrientationEvent && DeviceOrientationEvent.requestPermission;
   if (!ask) { $("zgyroT").textContent = "Этот браузер не даёт игре датчик поворота. Откройте игру в Safari или Chrome на телефоне."; return; }
@@ -1016,11 +1055,22 @@ $("bGyro").addEventListener("click", () => {
     if (st !== "granted") $("zgyroT").textContent = "Доступ запрещён. Откройте Настройки → Safari → Дополнения → «Движение и ориентация», включите и перезапустите игру.";
   }).catch(() => { $("zgyroT").textContent = "Не удалось включить датчик. Перезапустите игру и разрешите доступ к движению."; });
 });
+let zCalibrated = false;
 function startZombies(){
   if (!zombies) return;
   resetRound(); zHead = 0; zGyroT = 0; $("zHead").textContent = 0; $("zKills").textContent = 0;
+  zombies.stop();
+  if (!zCalibrated) { $("calib").classList.add("on"); return; }   // сначала высота над полом, потом волны
   zombies.start();
 }
+function finishCalib(measure){
+  if (measure) { const h = zombies.calibrate(1.5); if (h) pop("Пол найден", `Телефон на высоте ${h.toFixed(1).replace(".", ",")} м`); }
+  else zombies.setHeight(1.4);
+  zCalibrated = true; $("calib").classList.remove("on");
+  zombies.start();
+}
+$("bCalib").addEventListener("click", () => finishCalib(true));
+$("bCalibSkip").addEventListener("click", () => finishCalib(false));
 function zombieWave(n){
   $("zWave").textContent = n; bump("zWave");
   const s = $("streak"); s.querySelector(".k").textContent = "Зомби идут"; s.querySelector(".t").textContent = `Волна ${n}`; restart(s, "show");

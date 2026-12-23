@@ -26,14 +26,14 @@ const MODELS = {
 // положение «от бедра» в пространстве камеры (метры), расстояние от глаза до прицела, увеличение в прицеле
 const CFG = {
   // от бедра оружие стоит справа снизу и смотрит прямо вперёд, параллельно взгляду: ствол уходит в центр экрана, куда летят пули
-  ak74:    { x: 0.21,  y: -0.105, z: -0.48, roll: -0.05, d: 25, eye: 0.3,  zoom: 1.35 },
-  m4:      { x: 0.21,  y: -0.1,   z: -0.46, roll: -0.05, d: 25, eye: 0.3,  zoom: 1.35 },
-  ump:     { x: 0.2,   y: -0.1,   z: -0.44, roll: -0.05, d: 25, eye: 0.3,  zoom: 1.35 },
-  p90:     { x: 0.19,  y: -0.105, z: -0.42, roll: -0.05, d: 25, eye: 0.24, zoom: 1.35 },
-  sniper:  { x: 0.21,  y: -0.1,   z: -0.5,  roll: -0.05, d: 25, eye: 0.08, zoom: 3.5, scope: true },
-  shotgun: { x: 0.21,  y: -0.1,   z: -0.48, roll: -0.05, d: 25, eye: 0.3,  zoom: 1.25 },
-  lmg:     { x: 0.22,  y: -0.11,  z: -0.5,  roll: -0.04, d: 25, eye: 0.3,  zoom: 1.25 },
-  pistol:  { x: 0.12,  y: -0.075, z: -0.34, roll: -0.08, d: 25, eye: 0.3,  zoom: 1.2 },
+  ak74:    { x: 0.21, y: -0.105, z: -0.48, roll: -0.05, d: 25, eye: 0.3,  zoom: 1.35 },
+  m4:      { x: 0.21, y: -0.1, z: -0.46, roll: -0.05, d: 25, eye: 0.3,  zoom: 1.35 },
+  ump:     { x: 0.2, y: -0.1, z: -0.44, roll: -0.05, d: 25, eye: 0.3,  zoom: 1.35 },
+  p90:     { x: 0.19, y: -0.105, z: -0.42, roll: -0.05, d: 25, eye: 0.24, zoom: 1.35 },
+  sniper:  { x: 0.21, y: -0.1, z: -0.5,  roll: -0.05, d: 25, eye: 0.08, zoom: 3.5, scope: true },
+  shotgun: { x: 0.21, y: -0.1, z: -0.48, roll: -0.05, d: 25, eye: 0.3,  zoom: 1.25 },
+  lmg:     { x: 0.22, y: -0.11, z: -0.5,  roll: -0.04, d: 25, eye: 0.3,  zoom: 1.25 },
+  pistol:  { x: 0.12, y: -0.075, z: -0.34, roll: -0.08, d: 25, eye: 0.3,  zoom: 1.2 },
 };
 const FOV = 42;
 export { CFG as GUN_CFG };
@@ -64,7 +64,7 @@ export function createWeapons(canvas){
   world.add(new THREE.HemisphereLight(0xdfe6f0, 0x2a2420, 1.1));
   const sun = new THREE.DirectionalLight(0xfff0dd, 1.6); sun.position.set(2, 6, 3); world.add(sun);
   const worldCam = new THREE.PerspectiveCamera(FOV, 1, 0.05, 200); worldCam.position.set(0, 1.6, 0); world.add(worldCam);
-  let worldOn = false;
+  let worldOn = false, worldFov = FOV;
 
   const brass = new THREE.MeshStandardMaterial({ color: 0xc8963a, metalness: 1, roughness: 0.28 });
   const alongZ = g => { g.rotateX(Math.PI/2); return g; };
@@ -118,7 +118,7 @@ export function createWeapons(canvas){
     const c = cfgOf(cur), g = guns[cur];
     zoomNow = lerp(1, c.zoom || 1.35, ads);
     camera.fov = ((self.__gunCfg || {}).fov || FOV) / zoomNow; camera.updateProjectionMatrix();
-    worldCam.fov = camera.fov; worldCam.updateProjectionMatrix();
+    worldCam.fov = worldFov / zoomNow; worldCam.updateProjectionMatrix();
     rayDir(W/2 + st.aimX, H/2 + st.aimY, ray);
     const hip = tmp.set(c.x, c.y, c.z);
     const breathe = Math.sin(t0 * 1.6) * 0.0015;
@@ -280,7 +280,7 @@ export function createWeapons(canvas){
 
   return { update, fire, reload, switchTo, setInitial, muzzleScreen, loadModels,
     get current(){ return next || cur; }, zoom: () => zoomNow, scoped: () => scopeOn, loaded: k => !!guns[k],
-    world, worldCam, setWorld: v => { worldOn = v; }, THREE };
+    world, worldCam, setWorld: v => { worldOn = v; }, setWorldFov: v => { worldFov = v; }, THREE };
 }
 
 function dotTexture(){
