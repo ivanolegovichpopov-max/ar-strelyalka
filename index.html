@@ -180,6 +180,9 @@
   #over .n{font-size:18px;letter-spacing:2px;margin-bottom:10px}
   #over .n b{color:var(--y)}
   #pause .mbtn,#over .mbtn{width:300px}
+  #pause .mbtn.sm{font-size:15px;opacity:.85}
+  #sens{position:fixed;left:calc(env(safe-area-inset-left) + 10px);top:52px;z-index:13;display:none;pointer-events:none;font:12px/1.35 ui-monospace,Menlo,monospace;color:#9fffe0;background:rgba(0,0,0,.55);padding:6px 9px;border-radius:6px;white-space:pre;letter-spacing:0;text-transform:none}
+  #sens.on{display:block}
   /* просьба включить датчик поворота в зомби-режиме */
   #zgyro{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 12px);transform:translateX(-50%);z-index:7;display:none;flex-direction:column;align-items:center;gap:4px;text-align:center}
   #zgyro.on{display:flex}
@@ -298,7 +301,8 @@
   <div id="scope"><i></i></div>
   <div id="calib"><div class="dot"></div><div class="t">Наведите кружок на пол в двух шагах перед собой и нажмите «Готово». Так зомби встанут на ваш пол в настоящий рост.</div><div class="row"><button class="go" id="bCalib">Готово</button><button id="bCalibSkip">Пропустить</button></div></div>
   <div id="zgyro"><div class="t" id="zgyroT">Датчик поворота выключен, поэтому зомби не остаются на своих местах, когда вы поворачиваетесь.</div><button id="bGyro">Включить датчик поворота</button></div>
-  <div id="pause"><div class="t" id="pauseT">Пауза</div><button class="mbtn" id="bResume">Продолжить</button><button class="mbtn" id="bRestart">Пересоздать игру</button><button class="mbtn" id="bExit">Выйти из игры</button></div>
+  <div id="pause"><div class="t" id="pauseT">Пауза</div><button class="mbtn" id="bResume">Продолжить</button><button class="mbtn" id="bRestart">Пересоздать игру</button><button class="mbtn" id="bExit">Выйти из игры</button><button class="mbtn sm" id="bSens">Показать данные датчика</button></div>
+  <div id="sens"></div>
   <div id="over"><div class="t">Вы погибли</div><div class="n" id="overN"></div><button class="mbtn" id="bAgain">Играть снова</button><button class="mbtn" id="bExit2">Выйти из игры</button></div>
   <div id="streak"><div class="k">Серия попаданий</div><div class="t"></div></div>
   <label id="haptic"><input type="checkbox" switch id="hapticSw"></label>
@@ -309,7 +313,7 @@
 import { openRoom } from "./net.js?v=1";
 import { FilesetResolver, PoseLandmarker } from "./vendor/vision_bundle.mjs";
 import { createWeapons } from "./weapons3d.js?v=22";
-import { createZombies } from "./zombies.js?v=3";
+import { createZombies } from "./zombies.js?v=4";
 
 const $ = id => document.getElementById(id);
 const video = $("video"), statusEl = $("status"), stage = $("stage");
@@ -540,7 +544,7 @@ async function prepare(){
   if (weapons) await Promise.race([weapons.loadModels([primary, "pistol"]), new Promise(r => setTimeout(r, 25000))]);
   if (mode === "zombie") {
     statusEl.textContent = "Загружаю зомби…";
-    if (!zombies && weapons) zombies = createZombies({ weapons, play, onAttack: zombieBite, onKill: zombieKilled, onWave: zombieWave, onWaveClear: n => pop("Волна пройдена", "Следующая через 4 секунды") });
+    if (!zombies && weapons) zombies = createZombies({ weapons, video, camKey: () => ((video.srcObject && video.srcObject.getVideoTracks()[0] || {}).label || "камера") + ":" + video.videoWidth + "x" + video.videoHeight, play, onAttack: zombieBite, onKill: zombieKilled, onWave: zombieWave, onWaveClear: n => pop("Волна пройдена", "Следующая через 4 секунды") });
     if (!zombies || !(await zombies.load())) return fail("Не удалось загрузить зомби. Обновите страницу.");
   }
   await soundsReady;
@@ -620,6 +624,7 @@ function enterGame(){
 }
 // выход в главное меню: комната закрывается, камера выключается
 function exitGame(){
+  if (sensOn) $("bSens").click();
   playing = false; paused = false;
   if (room) { try { room.close(); } catch (e) {} room = null; }
   if (zombies) zombies.stop();
@@ -644,11 +649,32 @@ function setPause(v){
   if (mode === "pvp") paused = false; else paused = v;
   firing.clear();
   $("pauseT").textContent = mode === "pvp" ? "Меню" : "Пауза";
+  $("bSens").hidden = mode !== "zombie";
   $("pause").classList.toggle("on", v);
 }
 $("bResume").addEventListener("click", () => setPause(false));
 $("bRestart").addEventListener("click", restartGame);
 $("bExit").addEventListener("click", exitGame);
+// данные датчика поворота поверх игры: чтобы видеть, как телефон понимает своё положение
+let sensOn = false, sensT = 0;
+$("bSens").addEventListener("click", () => {
+  sensOn = !sensOn; $("bSens").textContent = sensOn ? "Скрыть данные датчика" : "Показать данные датчика";
+  $("sens").classList.toggle("on", sensOn); if (zombies) zombies.setDebug(sensOn);
+});
+function drawSens(now){
+  if (!sensOn || !zombies || now - sensT < 200) return; sensT = now;
+  const d = zombies.debugInfo(), c = d.cal, n = (v, k = 0) => v == null || isNaN(v) ? "—" : (+v).toFixed(k).replace(".", ",");
+  const tr = video.srcObject && video.srcObject.getVideoTracks()[0];
+  $("sens").textContent =
+    `Датчик: альфа ${n(d.alpha)}°, бета ${n(d.beta)}°, гамма ${n(d.gamma)}°, поворот экрана ${n(d.screen)}°\n` +
+    `Взгляд: наклон ${n(d.pitch)}°, направление ${n(d.yaw)}°, высота телефона ${n(d.height, 2)} м\n` +
+    `Камера: ${tr ? tr.label : "—"}, кадр ${video.videoWidth}×${video.videoHeight}\n` +
+    `Угол обзора: ${n(worldFov(), 1)}° по высоте, ${c.ok ? "измерен " + n(c.fovH, 1) + "°" : (c.saved ? "из прошлой игры " + n(c.fovH, 1) + "°" : "ещё измеряется")} по ширине\n` +
+    `Задержка видео: ${n(c.lag)} мс, поправка поворота ${n(c.roll * 57.3)}°\n` +
+    `Совпадение картинки и датчика: ${n((c.coh || 0) * 100)}%, замеров ${c.samples || 0}\n` +
+    `Последний замер: угол ${n(c.rawFov, 1)}°, задержка ${n(c.rawLag)} мс, поворот ${n(c.rawRoll)}°\n` +
+    `Сдвиг картинки: ${d.shift ? n(d.shift.dx, 1) + " и " + n(d.shift.dy, 1) + " точек, уверенность " + n(d.shift.conf * 100) + "%" : "—"}`;
+}
 $("bExit2").addEventListener("click", exitGame);
 $("bAgain").addEventListener("click", restartGame);
 function resize(){ resizeSmoke(); drawVeins(); }
@@ -701,7 +727,7 @@ function loop(now){
   if (mode === "zombie" && zombies) { zombies.running = run && alive && !$("calib").classList.contains("on"); zombies.update(run ? dt : 0); zGyroT += dt; $("zgyro").classList.toggle("on", !zombies.gyro && zGyroT > 2.5); }
   if (weapons) try { weapons.update(dt, { aimX, aimY, ads }); $("scope").classList.toggle("on", weapons.scoped()); } catch (e) { console.error(e); }
   drawSmoke(dt);
-  if (mode === "zombie" && zombies) zombies.drawArrows(ctx);
+  if (mode === "zombie" && zombies) { zombies.drawArrows(ctx); drawSens(now); }
 }
 
 // точка на экране -> что там в кадре камеры (видео растянуто с обрезкой по центру и увеличено)
@@ -1043,7 +1069,7 @@ function regen(dt, now){
 let zGyroT = 0;
 // угол обзора 3D-мира под видимую часть кадра камеры: основная камера телефона снимает видео примерно на 64° по ширине
 function worldFov(){
-  const h = (self.__zfov || (camUltra ? 100 : 64)) * Math.PI / 180;
+  const h = (self.__zfov || (zombies && zombies.hfov) || (camUltra ? 100 : 64)) * Math.PI / 180;
   const va = video.videoWidth && video.videoHeight ? video.videoWidth / video.videoHeight : 16 / 9, sa = innerWidth / innerHeight;
   const t = sa >= va ? Math.tan(h / 2) / sa : Math.tan(h / 2) / va;
   return 2 * Math.atan(t) * 180 / Math.PI;

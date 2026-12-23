@@ -4,10 +4,11 @@ import * as THREE from "./vendor/three/three.module.js";
 import { GLTFLoader } from "./vendor/three/GLTFLoader.js";
 import { MeshoptDecoder } from "./vendor/three/meshopt_decoder.module.js";
 import { clone as cloneSkinned } from "./vendor/three/SkeletonUtils.js";
+import { createTracker } from "./track.js?v=1";
 
 const WALK_SPEED = 0.258;   // скорость шага в анимации ходьбы, м/с
 
-export function createZombies({ weapons, play, onAttack, onKill, onWave, onWaveClear }){
+export function createZombies({ weapons, video, camKey, play, onAttack, onKill, onWave, onWaveClear }){
   const world = weapons.world, cam = weapons.worldCam;
   const root = new THREE.Group(); world.add(root);
   let base = null, clips = null, loading = null;
@@ -39,18 +40,41 @@ export function createZombies({ weapons, play, onAttack, onKill, onWave, onWaveC
 
   // ---------- гироскоп ----------
   let orient = null, gyroSeen = false;
-  addEventListener("deviceorientation", e => { if (e.alpha != null) { orient = e; gyroSeen = true; } });
   const euler = new THREE.Euler(), qT = new THREE.Quaternion(), q1 = new THREE.Quaternion(-Math.sqrt(0.5), 0, 0, Math.sqrt(0.5)), q0 = new THREE.Quaternion(), zee = new THREE.Vector3(0, 0, 1);
-  const D = Math.PI / 180, LAG = 70, hist = [];
+  const D = Math.PI / 180, qRoll = new THREE.Quaternion(), qNow = new THREE.Quaternion();
+  const tr = video ? createTracker(video) : null, cal = tr ? tr.state : { fovH: 0, lag: 70, roll: 0, ok: false };
+  const screenAngle = () => ((screen.orientation && screen.orientation.angle) ?? window.orientation ?? 0);
+  addEventListener("deviceorientation", e => {
+    if (e.alpha == null) return;
+    orient = e; gyroSeen = true;
+    euler.set(e.beta * D, e.alpha * D, -e.gamma * D, "YXZ");
+    qT.setFromEuler(euler).multiply(q1).multiply(q0.setFromAxisAngle(zee, -screenAngle() * D));
+    if (tr) tr.pushGyro(performance.now(), qT);
+  });
+  // прошлые измерения этой камеры: угол обзора и задержка видео
+  const KEY = () => "zcal:" + (camKey ? camKey() : "");
+  let saveT = 0, loadedKey = "";
+  function loadCal(){
+    if (!video || !video.videoWidth) return;
+    const k = KEY(); if (k === loadedKey) return; loadedKey = k;
+    try { const v = JSON.parse(localStorage.getItem(k) || "null"); if (v && v.fovH > 35 && v.fovH < 125) { cal.fovH = v.fovH; cal.lag = v.lag; cal.saved = true; } } catch (e) {}
+  }
+  addEventListener("orientationchange", () => { if (tr) { cal.roll = 0; } });
+  // мир поворачивается вместе с телефоном с той же задержкой, с какой приходит картинка камеры
   function aim(dt){
-    if (!orient) { cam.quaternion.identity(); return; }
-    const so = ((screen.orientation && screen.orientation.angle) ?? window.orientation ?? 0) * D;
-    euler.set(orient.beta * D, orient.alpha * D, -orient.gamma * D, "YXZ");
-    qT.setFromEuler(euler).multiply(q1).multiply(q0.setFromAxisAngle(zee, -so));
-    // картинка камеры приходит с задержкой: поворачиваем мир с той же задержкой, чтобы зомби не убегали от видео
+    if (!orient || !tr) { if (!orient) cam.quaternion.identity(); return; }
     const now = performance.now();
-    hist.push({ t: now, q: qT.clone() }); while (hist.length > 2 && hist[1].t <= now - LAG) hist.shift();
-    cam.quaternion.slerp(hist[0].q, Math.min(1, dt * 40));
+    loadCal(); tr.frame(now);
+    if (!tr.qAt(now - cal.lag, qNow)) return;
+    cam.quaternion.copy(qNow).multiply(qRoll.setFromAxisAngle(zee, cal.roll));
+    if (cal.ok && (saveT += dt) > 5) { saveT = 0; try { localStorage.setItem(KEY(), JSON.stringify({ fovH: cal.fovH, lag: cal.lag })); } catch (e) {} }
+  }
+  // сетка на полу для проверки, держится ли мир на месте
+  const grid = new THREE.GridHelper(12, 24, 0x66ffcc, 0x66ffcc); grid.material.transparent = true; grid.material.opacity = 0.5; grid.visible = false; world.add(grid);
+  function setDebug(v){ grid.visible = !!v; }
+  function debugInfo(){
+    const o = orient || {}, f = new THREE.Vector3(); cam.getWorldDirection(f);
+    return { alpha: o.alpha, beta: o.beta, gamma: o.gamma, screen: screenAngle(), pitch: Math.asin(Math.max(-1, Math.min(1, f.y))) / D, yaw: Math.atan2(f.x, -f.z) / D, height, cal, shift: tr && tr.lastShift };
   }
   // высота телефона над полом: игрок наводит центр экрана на пол в двух шагах перед собой
   let height = 1.4;
@@ -220,6 +244,6 @@ export function createZombies({ weapons, play, onAttack, onKill, onWave, onWaveC
   function start(){ clear(); kills = 0; t = 0; running = true; gates = []; startWave(1); }
   function stop(){ running = false; wave = 0; toSpawn = 0; pause = 0; clear(); }
 
-  return { load, requestGyro, calibrate, setHeight, get height(){ return height; }, update, shoot, damage, drawArrows, start, stop, clear,
+  return { load, requestGyro, calibrate, setDebug, debugInfo, cal, get hfov(){ return cal.fovH || 0; }, setHeight, get height(){ return height; }, update, shoot, damage, drawArrows, start, stop, clear,
     get list(){ return list; }, get gates(){ return gates; }, get wave(){ return wave; }, get kills(){ return kills; }, get gyro(){ return gyroSeen; }, set running(v){ running = v; }, get running(){ return running; } };
 }
