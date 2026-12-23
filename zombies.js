@@ -55,24 +55,43 @@ export function createZombies({ weapons, play, onAttack, onKill, onWave, onWaveC
 
   // ---------- зомби ----------
   let list = [], wave = 0, toSpawn = 0, spawnT = 0, pause = 0, kills = 0, running = false, t = 0;
+  // ворота: четыре постоянных места в пространстве вокруг игрока, откуда выходят зомби (спереди, справа, сзади, слева от начального взгляда)
+  let gates = [];
+  // на земле у ворот — тёмное пятно разрытой земли, чтобы было видно, откуда они лезут
+  const holeTex = (() => { const c = document.createElement("canvas"); c.width = c.height = 128; const g = c.getContext("2d");
+    const rg = g.createRadialGradient(64, 64, 4, 64, 64, 64); rg.addColorStop(0, "rgba(20,10,5,.85)"); rg.addColorStop(0.5, "rgba(45,28,15,.55)"); rg.addColorStop(1, "rgba(45,28,15,0)");
+    g.fillStyle = rg; g.fillRect(0, 0, 128, 128);
+    for (let i = 0; i < 40; i++) { g.fillStyle = `rgba(${60 + Math.random() * 40 | 0},${40 + Math.random() * 20 | 0},20,${0.3 + Math.random() * 0.4})`; const a = Math.random() * 6.28, r = 20 + Math.random() * 30; g.beginPath(); g.arc(64 + Math.cos(a) * r, 64 + Math.sin(a) * r, 2 + Math.random() * 5, 0, 6.28); g.fill(); }
+    return new THREE.CanvasTexture(c); })();
+  const holes = [0, 1, 2, 3].map(() => { const m = new THREE.Mesh(new THREE.PlaneGeometry(4.5, 4.5).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: holeTex, transparent: true, depthWrite: false })); m.visible = false; root.add(m); return m; });
+  function setGates(){
+    cam.getWorldDirection(fwd); const y0 = Math.atan2(fwd.x, fwd.z);
+    gates = [0, -Math.PI / 2, Math.PI, Math.PI / 2].map(o => y0 + o);
+    showHoles();
+  }
+  function showHoles(){
+    const n = !gyroSeen || wave <= 1 ? 1 : Math.min(4, wave);
+    holes.forEach((h, i) => { h.visible = i < n && gates.length > 0; if (gates[i] != null) h.position.set(Math.sin(gates[i]) * 11, 0.02, Math.cos(gates[i]) * 11); });
+  }
   const tmp = new THREE.Vector3(), tmp2 = new THREE.Vector3(), fwd = new THREE.Vector3();
 
   function spawn(){
     const z = cloneSkinned(base);
     const g = new THREE.Group(); g.add(z); root.add(g);
     const sh = new THREE.Mesh(shadowGeo, shadowMat); sh.scale.set(0.9, 1, 0.9); sh.position.y = 0.01; g.add(sh);
-    // откуда: первые — впереди, дальше со всех сторон (без гироскопа — только спереди)
-    cam.getWorldDirection(fwd); const yaw0 = Math.atan2(fwd.x, fwd.z);
-    const spread = !gyroSeen ? 0.6 : wave === 1 && kills < 3 ? 1.0 : Math.PI;
-    const a = yaw0 + (Math.random() * 2 - 1) * spread, r = 9 + Math.random() * 4;
-    g.position.set(Math.sin(a) * r, 0, Math.cos(a) * r);
+    // откуда: из ворот. Первая волна — только из передних, дальше — из всех (без гироскопа — только спереди)
+    if (!gates.length) setGates();
+    const n = !gyroSeen || wave === 1 ? 1 : Math.min(4, wave);
+    const gi = Math.random() * n | 0, side = (Math.random() * 2 - 1) * 1.6, r = 10 + Math.random() * 2;
+    const a = gates[gi];
+    g.position.set(Math.sin(a) * r + Math.cos(a) * side, -1.8, Math.cos(a) * r - Math.sin(a) * side);
     const mixer = new THREE.AnimationMixer(z);
     const act = k => mixer.clipAction(clips[k]);
     const speed = Math.min(2.1, 0.55 + 0.13 * wave) * (0.85 + Math.random() * 0.3);
     const w = act("walk"); w.timeScale = speed / WALK_SPEED * 0.9; w.time = Math.random() * clips.walk.duration; w.play();
     let head = null, neck = null, hips = null;
     z.traverse(o => { if (o.isBone) { if (!head && /head/i.test(o.name) && !/top|end/i.test(o.name)) head = o; if (!neck && /neck/i.test(o.name)) neck = o; if (!hips && /hips/i.test(o.name)) hips = o; } });
-    list.push({ g, z, mixer, act, speed, hp: 100, state: "walk", hold: 0, nextGroan: 1 + Math.random() * 4, nextHit: 0, head, neck, hips, dieT: 0 });
+    list.push({ g, z, mixer, act, speed, hp: 100, state: "rise", rise: 0, gate: gi, hold: 0, nextGroan: 1 + Math.random() * 4, nextHit: 0, head, neck, hips, dieT: 0 });
   }
   function kill(Z){
     Z.state = "dead"; Z.dieT = 0; Z.mixer.timeScale = 0.25;
@@ -81,6 +100,7 @@ export function createZombies({ weapons, play, onAttack, onKill, onWave, onWaveC
   }
   function startWave(n){
     wave = n; toSpawn = 5 + 3 * n; spawnT = 0.5; pause = 0;
+    if (gates.length) showHoles();
     onWave && onWave(n);
   }
 
@@ -106,7 +126,12 @@ export function createZombies({ weapons, play, onAttack, onKill, onWave, onWaveC
         if (Z.dieT > 2.2) Z.g.position.y = -(Z.dieT - 2.2) * 0.6;   // уходит под землю
         continue;
       }
-      Z.g.lookAt(0, 0, 0);
+      Z.g.lookAt(0, Z.g.position.y, 0);
+      if (Z.state === "rise") {   // вылезает из-под земли
+        Z.rise += dt; Z.g.position.y = Math.min(0, -1.8 + Z.rise * 1.5);
+        if (Z.g.position.y >= 0) Z.state = "walk";
+        continue;
+      }
       if (Z.hold > 0) { Z.hold -= dt; p.addScaledVector(tmp.set(p.x, 0, p.z).normalize(), dt * 1.0); continue; }
       if (d > 1.2) {
         if (Z.state !== "walk") { Z.state = "walk"; Z.act("attack").fadeOut(0.2); Z.act("walk").reset().fadeIn(0.2).play(); }
@@ -185,10 +210,10 @@ export function createZombies({ weapons, play, onAttack, onKill, onWave, onWaveC
     }
   }
 
-  function clear(){ for (const Z of list) root.remove(Z.g); list = []; }
-  function start(){ clear(); kills = 0; t = 0; running = true; startWave(1); }
+  function clear(){ for (const Z of list) root.remove(Z.g); list = []; holes.forEach(h => h.visible = false); }
+  function start(){ clear(); kills = 0; t = 0; running = true; gates = []; startWave(1); }
   function stop(){ running = false; wave = 0; toSpawn = 0; pause = 0; clear(); }
 
   return { load, requestGyro, update, shoot, damage, drawArrows, start, stop, clear,
-    get list(){ return list; }, get wave(){ return wave; }, get kills(){ return kills; }, get gyro(){ return gyroSeen; }, set running(v){ running = v; }, get running(){ return running; } };
+    get list(){ return list; }, get gates(){ return gates; }, get wave(){ return wave; }, get kills(){ return kills; }, get gyro(){ return gyroSeen; }, set running(v){ running = v; }, get running(){ return running; } };
 }
