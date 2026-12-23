@@ -33,3 +33,4 @@
 - ump45.glb: "fps animated smg" by DJMaesen — https://sketchfab.com/3d-models/fps-animated-smg-ea3dad7478624495a5a46f40127b0579 (CC BY 4.0). Подготовка — проект Operation Steel Tide (AetherRadar), https://github.com/AetherRadar/operation-steel-tide. Текстуры уменьшены до 1024 px.
 - deagle.glb: "Desert Eagle" by ELIZION — https://sketchfab.com/3d-models/desert-eagle-cabde59f5cf24effaf80536e35d04e95 (CC BY 4.0). Текстуры уменьшены до 1024 px и сжаты в JPEG.
 - zombie.glb: "Zombie Hazmat" by LxNazarov — https://sketchfab.com/3d-models/zombie-hazmat-49b3b4307f6a4d2386fdb02354158d04 (CC BY 4.0). Сжатая версия из проекта tokenblaster.lol (b0ase), https://github.com/b0ase/tokenblaster.lol.
+- hands.glb (руки в перчатках): "Hand With Gloves" by JUST — https://sketchfab.com/3d-models/hand-with-gloves-5a6a434b8ec943ffacc581358781eecb (CC BY 4.0). Подготовленный файл из проекта PROTOCOL SEVEN. Позы рук и перезарядка сделаны в коде игры (hands.js).

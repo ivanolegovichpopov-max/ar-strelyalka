@@ -5,6 +5,7 @@ import * as THREE from "./vendor/three/three.module.js";
 import { RoomEnvironment } from "./vendor/three/RoomEnvironment.js";
 import { GLTFLoader } from "./vendor/three/GLTFLoader.js";
 import { MeshoptDecoder } from "./vendor/three/meshopt_decoder.module.js";
+import { createHands } from "./hands.js?v=1";
 
 // Координаты — в системе файла модели. fwd — куда смотрит ствол в файле; s — масштаб до метров.
 // dot — место коллиматора (низ крепления) или свой прицел модели (sight — точка на линии прицела);
@@ -14,28 +15,29 @@ const MODELS = {
   ak74:    { url: "./models/ak74.glb",   fwd: "-z", s: 1, dot: [0, 0.0522, -0.0135], muzzle: [0, 0, -0.5925], port: [0.03, 0.03, -0.09] },
   m4:      { url: "./models/m4a1.glb",   fwd: "-z", s: 1, dot: [0, 0.0355, -0.0368], muzzle: [0, 0, -0.3704], port: [0.03, 0.01, -0.04] },
   ump:     { url: "./models/ump45.glb",  fwd: "+x", s: 0.62, dot: [0.07, 0.237, 0], riser: true, muzzle: [0.566, 0.14, 0], port: [0.2, 0.17, 0.05],
+             hands: { grip: [-0.055, -0.02, 0], support: [0.38, -0.01, 0], mag: [0.24, -0.12, 0], lf: [0, -0.25, 1], ll: [0, -1, -0.2] },
              mag: /^MagazineGeometry$/, handle: /^ChargingHandleGeometry$/ },
   p90:     { url: "./models/p90.glb",    fwd: "-z", s: 1, sight: [0, 0.11982, -0.2033], ownDot: true, muzzle: [0, 0, -0.25], port: [0, -0.04, 0.12] },
   sniper:  { url: "./models/l115a3.glb", fwd: "-z", s: 1, sight: [-0.0017, 0.0488, 0.15], muzzle: [0, 0, -0.509], port: [0.03, 0.01, 0.1] },
   shotgun: { url: "./models/spas12.glb", fwd: "-z", s: 1, dot: [0, 0.0142, -0.0338], muzzle: [0, 0, -0.625], port: [0.03, -0.01, -0.02] },
   lmg:     { url: "./models/m249.glb",   fwd: "-z", s: 1, dot: [0, 0.0579, 0.0385], muzzle: [0, 0, -0.64], port: [0.04, 0.02, -0.05] },
-  pistol:  { url: "./models/deagle.glb", fwd: "+z", s: 0.01, R: [0, 26.22, -11.7], F: [0, 26.238, 9.74], muzzle: [0, 24.14, 10.84], port: [-1.2, 23.0, -5.5],
+  pistol:  { url: "./models/deagle.glb", fwd: "+z", s: 0.01, hands: { grip: [0, 16.5, -10.8], support: [2.4, 15.2, -9.2], mag: [0, 11.5, -10.2], lf: [-0.3, -0.3, 1], ll: [0, -1, -0.3], back: 0.25 }, R: [0, 26.22, -11.7], F: [0, 26.238, 9.74], muzzle: [0, 24.14, 10.84], port: [-1.2, 23.0, -5.5],
              mag: /^(Magazine_low|MagazineBase_low|BaseInside_low)$/, handle: /^(Slide_low|FrontSight_low|Safety_low|BoltMain_low)$/, ht: 0.022, pt: 0.022 },
 };
 
 // положение «от бедра» в пространстве камеры (метры), расстояние от глаза до прицела, увеличение в прицеле
 const CFG = {
   // от бедра оружие стоит справа снизу и смотрит прямо вперёд, параллельно взгляду: ствол уходит в центр экрана, куда летят пули
-  ak74:    { x: 0.21, y: -0.105, z: -0.48, roll: -0.05, d: 25, eye: 0.3,  zoom: 1.35 },
-  m4:      { x: 0.21, y: -0.1, z: -0.46, roll: -0.05, d: 25, eye: 0.3,  zoom: 1.35 },
-  ump:     { x: 0.2, y: -0.1, z: -0.44, roll: -0.05, d: 25, eye: 0.3,  zoom: 1.35 },
-  p90:     { x: 0.19, y: -0.105, z: -0.42, roll: -0.05, d: 25, eye: 0.24, zoom: 1.35 },
-  sniper:  { x: 0.21, y: -0.1, z: -0.5,  roll: -0.05, d: 25, eye: 0.08, zoom: 3.5, scope: true },
-  shotgun: { x: 0.21, y: -0.1, z: -0.48, roll: -0.05, d: 25, eye: 0.3,  zoom: 1.25 },
-  lmg:     { x: 0.22, y: -0.11, z: -0.5,  roll: -0.04, d: 25, eye: 0.3,  zoom: 1.25 },
-  pistol:  { x: 0.12, y: -0.075, z: -0.34, roll: -0.08, d: 25, eye: 0.3,  zoom: 1.2 },
+  ak74:    { x: 0.14,  y: -0.07,  z: -0.33, roll: -0.05, d: 25, eye: 0.2,  zoom: 1.35 },
+  m4:      { x: 0.14,  y: -0.068, z: -0.32, roll: -0.05, d: 25, eye: 0.2,  zoom: 1.35 },
+  ump:     { x: 0.135, y: -0.068, z: -0.3,  roll: -0.05, d: 25, eye: 0.2,  zoom: 1.35 },
+  p90:     { x: 0.13,  y: -0.07,  z: -0.29, roll: -0.05, d: 25, eye: 0.16, zoom: 1.35 },
+  sniper:  { x: 0.14,  y: -0.068, z: -0.34, roll: -0.05, d: 25, eye: 0.06, zoom: 3.5, scope: true },
+  shotgun: { x: 0.14,  y: -0.068, z: -0.33, roll: -0.05, d: 25, eye: 0.2,  zoom: 1.25 },
+  lmg:     { x: 0.145, y: -0.074, z: -0.34, roll: -0.04, d: 25, eye: 0.2,  zoom: 1.25 },
+  pistol:  { x: 0.085, y: -0.05,  z: -0.23, roll: -0.08, d: 25, eye: 0.2,  zoom: 1.2 },
 };
-const FOV = 42;
+const FOV = 42, VM_FOV = 62;   // VM_FOV — угол обзора для оружия и рук: шире, чтобы руки помещались на экране
 export { CFG as GUN_CFG };
 
 export function createWeapons(canvas){
@@ -52,7 +54,7 @@ export function createWeapons(canvas){
   scene.environment = envTex;
   scene.environmentIntensity = 0.9;
 
-  const camera = new THREE.PerspectiveCamera(FOV, 1, 0.01, 60);
+  const camera = new THREE.PerspectiveCamera(VM_FOV, 1, 0.01, 60);
   scene.add(camera);
   scene.add(new THREE.HemisphereLight(0xe8eef5, 0x1a1c20, 0.8));
   const key = new THREE.DirectionalLight(0xfff3e0, 2.0); key.position.set(-1, 2, 1.2); scene.add(key);
@@ -74,6 +76,7 @@ export function createWeapons(canvas){
   const kickG = new THREE.Group(); root.add(kickG);
   const holder = new THREE.Group(); kickG.add(holder);
   const guns = {};
+  const hands = createHands(kickG);
   let cur = "ak74", next = null;
   const setInitial = k => { if (guns[cur]) guns[cur].group.visible = false; cur = k; next = null; if (guns[cur]) guns[cur].group.visible = true; attachFlash(); };
 
@@ -117,7 +120,7 @@ export function createWeapons(canvas){
     ads = st.ads;
     const c = cfgOf(cur), g = guns[cur];
     zoomNow = lerp(1, c.zoom || 1.35, ads);
-    camera.fov = ((self.__gunCfg || {}).fov || FOV) / zoomNow; camera.updateProjectionMatrix();
+    camera.fov = ((self.__gunCfg || {}).fov || VM_FOV) / zoomNow; camera.updateProjectionMatrix();
     worldCam.fov = worldFov / zoomNow; worldCam.updateProjectionMatrix();
     rayDir(W/2 + st.aimX, H/2 + st.aimY, ray);
     const hip = tmp.set(c.x, c.y, c.z);
@@ -144,7 +147,7 @@ export function createWeapons(canvas){
     if (reloadT >= 0) {
       reloadT += dt; const t = reloadT / reloadDur;
       const k = Math.min(ease(t / 0.15), 1 - ease((t - 0.85) / 0.15));
-      roll = 0.55 * k; tilt = 0.3 * k; drop = 0.03 * k;
+      roll = 0.6 * k; tilt = 0.38 * k; drop = -0.05 * k;   // оружие поднимается и заваливается набок: видно магазин и руку
       if (t > 0.15 && t < 0.42) { const u = (t - 0.15) / 0.27; magY = -0.3 * u * u; magVis = u < 0.85; }
       else if (t >= 0.42 && t < 0.62) { const u = ease((t - 0.42) / 0.2); magY = -0.18 * (1 - u); }
       else if (t >= 0.62 && t < 0.68) magY = 0.004 * Math.sin((t - 0.62) / 0.06 * Math.PI);
@@ -170,6 +173,7 @@ export function createWeapons(canvas){
     // оптический прицел снайперской винтовки: в прицеле модель прячется, на экране — круг прицела
     scopeOn = !!c.scope && ads > 0.86 && !next;
     holder.visible = !scopeOn;
+    try { hands.update(g, { visible: !scopeOn && !!g, reload: reloadT >= 0 ? reloadT / reloadDur : -1, magY, pull }); } catch (e) { console.error(e); }
 
     if (flashT > 0) {
       flashT -= dt; const k = Math.max(0, flashT / 0.045);
@@ -184,7 +188,7 @@ export function createWeapons(canvas){
     }
     renderer.clear();
     if (worldOn) { renderer.render(world, worldCam); renderer.clearDepth(); }
-    renderer.render(scene, camera);
+    renderer.render(scene, self.__dbgCam || camera);
   }
 
   function fire(strength = 1, kick = 6){
@@ -226,6 +230,11 @@ export function createWeapons(canvas){
     }, undefined, () => ok(null)));
     return dotModel;
   }
+  let handsP = null;
+  function loadHands(){
+    if (!handsP) handsP = new Promise(ok => loader.load("./models/hands.glb?v=1", gl => { try { hands.setup(gl.scene); } catch (e) { console.error(e); } ok(); }, undefined, () => ok()));
+    return handsP;
+  }
   function fromGltf(scene, d, optic){
     const G = new THREE.Group(), pivot = new THREE.Group(); G.add(pivot); pivot.add(scene);
     const rotY = fwdQ[d.fwd] || 0;
@@ -260,15 +269,23 @@ export function createWeapons(canvas){
       hits.filter(o => { for (let p = o.parent; p; p = p.parent) if (hits.includes(p)) return false; return true; }).forEach(o => g.attach(o));
       return hits.length ? g : null;
     };
-    return { group: G, muzzle: point(...d.muzzle), port: point(...d.port), mag: group(d.mag || /^magazine$/), handle: group(d.handle || /^charge$/),
+    const gun = { group: G, muzzle: point(...d.muzzle), port: point(...d.port), mag: group(d.mag || /^magazine$/), handle: group(d.handle || /^charge$/),
              h0: 0, ht: d.ht ?? 0.02, pt: d.pt ?? 0.05 };
+    // точки хвата: из файла модели (сокеты) или из таблицы
+    const sk = d.sockets || {}, hs = Object.assign({}, d.hands || {});
+    if (!hs.grip && sk.socket_grip) { hs.grip = sk.socket_grip; hs.support = sk.socket_support; hs.mag = sk.socket_mag_grip; }
+    const vec = a => a && !(a instanceof THREE.Vector3) ? new THREE.Vector3(...a) : a;
+    ["rf", "rl", "lf", "ll"].forEach(k => { if (hs[k]) hs[k] = vec(hs[k]); });
+    if (hs.grip) hands.prepare(gun, { hands: hs }, point);
+    return gun;
   }
   function loadModels(keys){
     return Promise.all(keys.map(key => new Promise(ok => {
       const d = MODELS[key]; if (!d || guns[key]) return ok();
-      Promise.all([d.dot ? loadDot() : null, new Promise((res, bad) => loader.load(d.url + "?v=2", res, undefined, bad))]).then(([optic, gl]) => {
+      Promise.all([d.dot ? loadDot() : null, new Promise((res, bad) => loader.load(d.url + "?v=2", res, undefined, bad)), loadHands()]).then(([optic, gl]) => {
         try {
-          const g = fromGltf(gl.scene, d, optic);
+          const ex = (gl.parser.json.asset.extras || {}).protocolSeven;
+          const g = fromGltf(gl.scene, ex && ex.sockets ? Object.assign({ sockets: ex.sockets }, d) : d, optic);
           g.group.visible = cur === key && !next; holder.add(g.group);
           guns[key] = g;
           if (cur === key) attachFlash();
@@ -280,7 +297,7 @@ export function createWeapons(canvas){
 
   return { update, fire, reload, switchTo, setInitial, muzzleScreen, loadModels,
     get current(){ return next || cur; }, zoom: () => zoomNow, scoped: () => scopeOn, loaded: k => !!guns[k],
-    world, worldCam, setWorld: v => { worldOn = v; }, setWorldFov: v => { worldFov = v; }, THREE };
+    scene, camera, world, worldCam, setWorld: v => { worldOn = v; }, setWorldFov: v => { worldFov = v; }, THREE };
 }
 
 function dotTexture(){
