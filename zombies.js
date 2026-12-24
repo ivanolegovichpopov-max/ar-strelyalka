@@ -77,16 +77,16 @@ export function createZombies({ weapons, video, camKey, play, onAttack, onKill, 
     return { alpha: o.alpha, beta: o.beta, gamma: o.gamma, screen: screenAngle(), pitch: Math.asin(Math.max(-1, Math.min(1, f.y))) / D, yaw: Math.atan2(f.x, -f.z) / D, height, cal, shift: tr && tr.lastShift };
   }
   // высота телефона над полом: игрок наводит центр экрана на пол в двух шагах перед собой
-  let height = 1.4;
+  let height = 1.45;
   function setHeight(h){ height = Math.max(0.3, Math.min(2.0, h)); cam.position.y = height; }
   function calibrate(dist = 1.5){
-    if (!gyroSeen) { setHeight(1.4); return null; }
+    if (!gyroSeen) { setHeight(1.45); return null; }
     cam.updateMatrixWorld(); cam.getWorldDirection(fwd);
     const down = -Math.asin(Math.max(-1, Math.min(1, fwd.y)));
-    if (down < 0.12) { setHeight(1.4); return null; }   // смотрит почти прямо: высоту не понять
+    if (down < 0.12) { setHeight(1.45); return null; }   // смотрит почти прямо: высоту не понять
     setHeight(dist * Math.tan(down)); return height;
   }
-  setHeight(1.4);
+  setHeight(1.45);
   async function requestGyro(){
     try { if (window.DeviceOrientationEvent && DeviceOrientationEvent.requestPermission) await DeviceOrientationEvent.requestPermission(); } catch (e) {}
   }
@@ -117,7 +117,7 @@ export function createZombies({ weapons, video, camKey, play, onAttack, onKill, 
     const w = act("walk"); w.timeScale = speed / WALK_SPEED * 0.9; w.time = Math.random() * clips.walk.duration; w.play();
     let head = null, neck = null, hips = null;
     z.traverse(o => { if (o.isBone) { if (!head && /head/i.test(o.name) && !/top|end/i.test(o.name)) head = o; if (!neck && /neck/i.test(o.name)) neck = o; if (!hips && /hips/i.test(o.name)) hips = o; } });
-    list.push({ g, z, mixer, act, speed, hp: 100, state: "rise", rise: 0, gate: gi, hold: 0, stopAt: 0.95 + Math.random() * 0.4, nextGroan: 1 + Math.random() * 4, nextHit: 0, head, neck, hips, dieT: 0 });
+    list.push({ g, z, mixer, act, speed, hp: 100, state: "rise", rise: 0, gate: gi, hold: 0, stopAt: 1.4 + Math.random() * 0.4, nextGroan: 1 + Math.random() * 4, nextHit: 0, head, neck, hips, dieT: 0 });
   }
   function kill(Z){
     Z.state = "dead"; Z.dieT = 0; Z.mixer.timeScale = 0.25;

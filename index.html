@@ -313,7 +313,7 @@
 import { openRoom } from "./net.js?v=1";
 import { FilesetResolver, PoseLandmarker } from "./vendor/vision_bundle.mjs";
 import { createWeapons } from "./weapons3d.js?v=22";
-import { createZombies } from "./zombies.js?v=4";
+import { createZombies } from "./zombies.js?v=5";
 
 const $ = id => document.getElementById(id);
 const video = $("video"), statusEl = $("status"), stage = $("stage");
@@ -1081,17 +1081,18 @@ $("bGyro").addEventListener("click", () => {
     if (st !== "granted") $("zgyroT").textContent = "Доступ запрещён. Откройте Настройки → Safari → Дополнения → «Движение и ориентация», включите и перезапустите игру.";
   }).catch(() => { $("zgyroT").textContent = "Не удалось включить датчик. Перезапустите игру и разрешите доступ к движению."; });
 });
-let zCalibrated = false;
+let zCalibrated = false; const STAND_H = 1.45;
 function startZombies(){
   if (!zombies) return;
   resetRound(); zHead = 0; zGyroT = 0; $("zHead").textContent = 0; $("zKills").textContent = 0;
   zombies.stop();
-  if (!zCalibrated) { $("calib").classList.add("on"); return; }   // сначала высота над полом, потом волны
+  // высота телефона — как у стоящего человека с телефоном у лица: наведение на пол ошибалось и опускало зомби
+  zombies.setHeight(STAND_H); zCalibrated = true;
   zombies.start();
 }
 function finishCalib(measure){
   if (measure) { const h = zombies.calibrate(1.5); if (h) pop("Пол найден", `Телефон на высоте ${h.toFixed(1).replace(".", ",")} м`); }
-  else zombies.setHeight(1.4);
+  else zombies.setHeight(STAND_H);
   zCalibrated = true; $("calib").classList.remove("on");
   zombies.start();
 }
