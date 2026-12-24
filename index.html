@@ -313,7 +313,7 @@
 import { openRoom } from "./net.js?v=1";
 import { FilesetResolver, PoseLandmarker } from "./vendor/vision_bundle.mjs";
 import { createWeapons } from "./weapons3d.js?v=22";
-import { createZombies } from "./ghosts.js?v=1";
+import { createZombies } from "./ghosts.js?v=2";
 
 const $ = id => document.getElementById(id);
 const video = $("video"), statusEl = $("status"), stage = $("stage");
@@ -579,6 +579,7 @@ $("bSolo").addEventListener("click", () => pickWeapon("solo", () => {}));
 $("bZombie").addEventListener("click", () => {
   // разрешение на гироскоп в iPhone спрашивается только прямо по нажатию
   try { if (window.DeviceOrientationEvent && DeviceOrientationEvent.requestPermission) DeviceOrientationEvent.requestPermission().catch(() => {}); } catch (e) {}
+  try { if (window.DeviceMotionEvent && DeviceMotionEvent.requestPermission) DeviceMotionEvent.requestPermission().catch(() => {}); } catch (e) {}
   pickWeapon("zombie", startZombies);
 });
 const iosBrowser = /iPhone|iPad|iPod/.test(navigator.userAgent) && !navigator.standalone && !matchMedia("(display-mode: standalone)").matches;
@@ -673,6 +674,7 @@ function drawSens(now){
     `Задержка видео: ${n(c.lag)} мс, поправка поворота ${n(c.roll * 57.3)}°\n` +
     `Совпадение картинки и датчика: ${n((c.coh || 0) * 100)}%, замеров ${c.samples || 0}\n` +
     `Последний замер: угол ${n(c.rawFov, 1)}°, задержка ${n(c.rawLag)} мс, поворот ${n(c.rawRoll)}°\n` +
+    `Шаги: ${d.steps}, последний ${d.lastDir || "—"}, расхождение картинки ${n(d.div, 1)}, вы в ${n(d.player.x, 1)} и ${n(d.player.z, 1)} м от начала\n` +
     `Сдвиг картинки: ${d.shift ? n(d.shift.dx, 1) + " и " + n(d.shift.dy, 1) + " точек, уверенность " + n(d.shift.conf * 100) + "%" : "—"}`;
 }
 $("bExit2").addEventListener("click", exitGame);
@@ -1077,6 +1079,7 @@ function worldFov(){
 $("bGyro").addEventListener("click", () => {
   const ask = window.DeviceOrientationEvent && DeviceOrientationEvent.requestPermission;
   if (!ask) { $("zgyroT").textContent = "Этот браузер не даёт игре датчик поворота. Откройте игру в Safari или Chrome на телефоне."; return; }
+  try { if (window.DeviceMotionEvent && DeviceMotionEvent.requestPermission) DeviceMotionEvent.requestPermission().catch(() => {}); } catch (e) {}
   DeviceOrientationEvent.requestPermission().then(st => {
     if (st !== "granted") $("zgyroT").textContent = "Доступ запрещён. Откройте Настройки → Safari → Дополнения → «Движение и ориентация», включите и перезапустите игру.";
   }).catch(() => { $("zgyroT").textContent = "Не удалось включить датчик. Перезапустите игру и разрешите доступ к движению."; });

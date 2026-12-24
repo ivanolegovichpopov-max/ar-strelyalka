@@ -50,6 +50,8 @@ export function createTracker(video){
   const hist = [];                         // повороты телефона по датчику: { t, q }
   const S = LAGS.map(() => ({ xx: 0, xy: 0, yy: 0, mxpx: 0, mxpy: 0, mypx: 0, mypy: 0, mm: 0, n: 0 }));
   let samples = 0, lastShift = null;
+  const divHist = [];                      // расхождение половинок кадра: >0 — картинка разъезжается (идём вперёд), <0 — сходится (назад)
+  function crop(a, x0, cw){ const o = new Float32Array(cw * h); for (let y = 0; y < h; y++) for (let x = 0; x < cw; x++) o[y * cw + x] = a[y * W + x0 + x]; return o; }
   const st = { fovH: 0, lag: 70, roll: 0, coh: 0, ok: false, M: [1, 0, 0, 1], samples: 0 };
   const qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), rv = new THREE.Vector3();
 
@@ -101,7 +103,12 @@ export function createTracker(video){
     if (prev && hist.length > 4 && now - prevT < 120 && cur.tex > 6 && prev.tex > 6) {
       const r = estimateShift(prev, cur, W, h);
       lastShift = r;
-      if (r && r.conf > 0.25) add(r, prevT, now);
+      if (r && r.conf > 0.25) {
+        add(r, prevT, now);
+        const cw = W / 2, cx = Math.round(r.dx), cy = Math.round(r.dy);
+        const L = search(crop(prev, 0, cw), crop(cur, 0, cw), cw, h, cx, cy, 3, 6), R = search(crop(prev, cw, cw), crop(cur, cw, cw), cw, h, cx, cy, 3, 6);
+        if (L && R && L.conf > 0.2 && R.conf > 0.2) { divHist.push({ t: now, v: R.dx - L.dx }); while (divHist.length && divHist[0].t < now - 1500) divHist.shift(); }
+      }
     }
     prev = cur; prevT = now;
   }
@@ -159,5 +166,7 @@ export function createTracker(video){
     st.rawFov = 2 * Math.atan((W / 2) / Math.max(1e-3, f)) * 180 / Math.PI; st.rawLag = LAGS[bi]; st.rawRoll = roll * 180 / Math.PI;
   }
   function reset(){ S.forEach(s => { for (const k in s) s[k] = 0; }); samples = 0; st.ok = false; st.fovH = 0; st.roll = 0; st.lag = 70; prev = null; }
-  return { pushGyro, qAt, frame, reset, state: st, get lastShift(){ return lastShift; } };
+  // сумма расхождения за последние ms миллисекунд
+  function divergence(ms){ const t0 = performance.now() - ms; let v = 0; for (const d of divHist) if (d.t >= t0) v += d.v; return v; }
+  return { pushGyro, qAt, frame, reset, divergence, state: st, get lastShift(){ return lastShift; } };
 }

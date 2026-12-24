@@ -2,7 +2,7 @@
 // Мир — отдельная сцена three.js (weapons.world), камера мира поворачивается по датчику телефона.
 // Призраки нарисованы кодом (без чужих моделей): тело-простыня с волнистым подолом, светящиеся глаза, руки, ореол.
 import * as THREE from "./vendor/three/three.module.js";
-import { createTracker } from "./track.js?v=1";
+import { createTracker } from "./track.js?v=2";
 
 // три вида призраков
 export const KINDS = {
@@ -53,11 +53,12 @@ export function createZombies({ weapons, video, camKey, play, onAttack, onKill, 
   function setDebug(v){ grid.visible = !!v; }
   function debugInfo(){
     const o = orient || {}, f = new THREE.Vector3(); cam.getWorldDirection(f);
-    return { alpha: o.alpha, beta: o.beta, gamma: o.gamma, screen: screenAngle(), pitch: Math.asin(Math.max(-1, Math.min(1, f.y))) / D, yaw: Math.atan2(f.x, -f.z) / D, height, cal, shift: tr && tr.lastShift };
+    return { alpha: o.alpha, beta: o.beta, gamma: o.gamma, screen: screenAngle(), pitch: Math.asin(Math.max(-1, Math.min(1, f.y))) / D, yaw: Math.atan2(f.x, -f.z) / D, height, cal, shift: tr && tr.lastShift, steps, lastDir, player: player.clone(), div: tr ? tr.divergence(600) : 0 };
   }
   // высота телефона над полом: игрок наводит центр экрана на пол в двух шагах перед собой
   let height = 1.45;
   function setHeight(h){ height = Math.max(0.3, Math.min(2.0, h)); cam.position.y = height; }
+  const player = new THREE.Vector3();   // где игрок стоит в мире игры (x, z), меняется от шагов
   function calibrate(dist = 1.5){
     if (!gyroSeen) { setHeight(1.45); return null; }
     cam.updateMatrixWorld(); cam.getWorldDirection(fwd);
@@ -70,6 +71,38 @@ export function createZombies({ weapons, video, camKey, play, onAttack, onKill, 
     try { if (window.DeviceOrientationEvent && DeviceOrientationEvent.requestPermission) await DeviceOrientationEvent.requestPermission(); } catch (e) {}
   }
 
+
+  // ---------- шаги ----------
+  // Браузер не знает, где телефон в комнате. Поэтому считаем шаги по датчику движения (толчок вверх-вниз при каждом шаге),
+  // а куда шли — вперёд или назад — понимаем по картинке камеры: при шаге вперёд она разъезжается в стороны, назад — сходится.
+  const grav = new THREE.Vector3(0, 0, 0), acc = new THREE.Vector3();
+  let vf = 0, armed = true, lastStep = 0, steps = 0, lastDir = "", moveLeft = new THREE.Vector3(), moveT = 0, stepOn = true;
+  const STEP_UP = 1.15, STEP_DOWN = 0.35;
+  addEventListener("devicemotion", e => {
+    const g = e.accelerationIncludingGravity; if (!g || g.x == null) return;
+    acc.set(g.x, g.y, g.z);
+    if (grav.lengthSq() === 0) grav.copy(acc); else grav.lerp(acc, 0.04);
+    const gl = grav.length(); if (gl < 5) return;
+    const vert = acc.dot(grav) / gl - gl;              // толчок вдоль силы тяжести, без неё
+    vf += (vert - vf) * 0.35;
+    const now = performance.now();
+    if (armed && vf > STEP_UP && now - lastStep > 280) { armed = false; step(now - lastStep < 380); lastStep = now; }
+    else if (!armed && vf < STEP_DOWN) armed = true;
+  });
+  function step(fast){
+    if (!stepOn || !running || wave === 0) return;
+    steps++;
+    cam.getWorldDirection(fwd); fwd.y = 0; if (fwd.lengthSq() < 1e-4) return; fwd.normalize();
+    const div = tr ? tr.divergence(600) : 0;
+    const back = div < -1.0; lastDir = back ? "назад" : "вперёд"; cal.div = div;
+    moveLeft.addScaledVector(fwd, (back ? -1 : 1) * (fast ? 0.85 : 0.65)); moveT = 0.3;
+  }
+  function walk(dt){
+    if (moveT <= 0) return;
+    const k = Math.min(1, dt / moveT); moveT -= dt;
+    const d = tmp.copy(moveLeft).multiplyScalar(k); player.add(d); moveLeft.sub(d);
+    cam.position.set(player.x, height, player.z);
+  }
 
   // ---------- внешний вид ----------
   // профиль простыни: от макушки (y = 0.42) до подола (y = -0.7), центр головы около y = 0.17
@@ -136,7 +169,7 @@ export function createZombies({ weapons, video, camKey, play, onAttack, onKill, 
 
   // ---------- призраки ----------
   let list = [], wave = 0, toSpawn = 0, spawnT = 0, pause = 0, kills = 0, running = false, t = 0, gates = [], yaw0 = 0;
-  const eye = () => tmp2.set(0, height, 0);
+  const eye = () => tmp2.set(player.x, height, player.z);
   function pickKind(){
     if (wave >= 3 && Math.random() < Math.min(0.25, 0.08 + 0.03 * wave)) return "brute";
     if (wave >= 2 && Math.random() < 0.35) return "blink";
@@ -147,7 +180,7 @@ export function createZombies({ weapons, video, camKey, play, onAttack, onKill, 
     // откуда: первая волна — спереди, дальше — со всех сторон; по высоте — от пола до потолка и выше
     const spread = wave <= 1 || !gyroSeen ? 0.9 : Math.PI;
     const yaw = yaw0 + (Math.random() * 2 - 1) * spread, el = (-0.45 + Math.random() * 1.4) * (wave <= 1 ? 0.6 : 1), r = 6.5 + Math.random() * 2.5;
-    G.g.position.set(Math.sin(yaw) * Math.cos(el) * r, height + Math.sin(el) * r, -Math.cos(yaw) * Math.cos(el) * r);
+    G.g.position.set(player.x + Math.sin(yaw) * Math.cos(el) * r, height + Math.sin(el) * r, player.z - Math.cos(yaw) * Math.cos(el) * r);
     G.g.position.y = Math.max(-0.6, G.g.position.y);
     root.add(G.g);
     Object.assign(G, { kind, K, hp: K.hp, state: "appear", life: 0, seed: Math.random() * 10, hold: 0, nextHit: 0,
@@ -167,7 +200,7 @@ export function createZombies({ weapons, video, camKey, play, onAttack, onKill, 
   }
 
   function update(dt){
-    aim(dt);
+    aim(dt); walk(dt);
     if (!running || wave === 0) return;
     t += dt;
     if (pause > 0) { pause -= dt; if (pause <= 0) startWave(wave + 1); }
@@ -225,7 +258,6 @@ export function createZombies({ weapons, video, camKey, play, onAttack, onKill, 
         const dd = p.distanceTo(O.g.position), lim = 0.45 * (G.K.size + O.K.size);
         if (dd > 0.001 && dd < lim) p.addScaledVector(tmp2.subVectors(p, O.g.position), (lim - dd) * 2.5 * dt / dd);
       }
-      E.set(0, height, 0);
       if (d > G.stopAt + 0.1) {
         if (G.state !== "fly") { G.state = "fly"; }
         // летят не по прямой, а виляя
@@ -301,11 +333,12 @@ export function createZombies({ weapons, video, camKey, play, onAttack, onKill, 
   function clear(){ for (const G of list) { root.remove(G.g); G.geo.dispose(); } list = []; }
   function start(){
     clear(); kills = 0; t = 0; running = true;
+    player.set(0, 0, 0); moveLeft.set(0, 0, 0); moveT = 0; steps = 0; cam.position.set(0, height, 0);
     cam.updateMatrixWorld(); cam.getWorldDirection(fwd); yaw0 = Math.atan2(fwd.x, -fwd.z);
     startWave(1);
   }
   function stop(){ running = false; wave = 0; toSpawn = 0; pause = 0; clear(); }
 
   return { load, requestGyro, calibrate, setDebug, debugInfo, cal, get hfov(){ return cal.fovH || 0; }, setHeight, get height(){ return height; }, update, shoot, damage, drawArrows, start, stop, clear,
-    get list(){ return list; }, get gates(){ return gates; }, get wave(){ return wave; }, get kills(){ return kills; }, get gyro(){ return gyroSeen; }, set running(v){ running = v; }, get running(){ return running; }, spawn };
+    get list(){ return list; }, get gates(){ return gates; }, get wave(){ return wave; }, get kills(){ return kills; }, get gyro(){ return gyroSeen; }, set running(v){ running = v; }, get running(){ return running; }, spawn, step, get player(){ return player; } };
 }
